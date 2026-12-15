@@ -65,6 +65,7 @@ export interface DeliveryNote {
   id: string;
   deliveryNoteNumber: string;
   pickupNumber: string;
+  purchaseOrderNumber: string;
   factoryName: string;
   deliveredQuantityTons: number;
   issuedAt: string;
@@ -74,6 +75,8 @@ export interface Invoice {
   id: string;
   invoiceNumber: string;
   deliveryNoteNumber: string;
+  pickupNumber: string;
+  purchaseOrderNumber: string;
   factoryName: string;
   amount: number;
   currencyCode: string;

@@ -1,6 +1,32 @@
-import { SafirRole } from "./types";
+import { LogisticsVector, MissionStatus, SafirRole } from "./types";
 
 export type Lang = "FR" | "EN";
+
+export const missionStatusLabels: Record<MissionStatus, { FR: string; EN: string }> = {
+  Assigned: { FR: "Affecté", EN: "Assigned" },
+  EnRouteToOrigin: { FR: "En route vers chargement", EN: "En route to origin" },
+  AtLoadingSite: { FR: "Sur site de chargement", EN: "At loading site" },
+  Loaded: { FR: "Chargé", EN: "Loaded" },
+  InTransit: { FR: "En transit", EN: "In transit" },
+  Delivered: { FR: "Livré", EN: "Delivered" },
+};
+
+export const vectorLabels: Record<LogisticsVector, { FR: string; EN: string }> = {
+  DryFreight: { FR: "Fret Sec", EN: "Dry Freight" },
+  FuelTanker: { FR: "Citerne Hydrocarbures", EN: "Fuel Tanker" },
+  Container: { FR: "Conteneur", EN: "Container" },
+};
+
+export const poStatusLabels: Record<string, { FR: string; EN: string }> = {
+  SUBMITTED: { FR: "Soumise", EN: "Submitted" },
+  CONFIRMED_BY_FACTORY: { FR: "Confirmée par l'usine", EN: "Confirmed by factory" },
+  COMPLETED: { FR: "Clôturée", EN: "Completed" },
+};
+
+export const invoiceStatusLabels: Record<string, { FR: string; EN: string }> = {
+  ISSUED: { FR: "Émise", EN: "Issued" },
+  PAID: { FR: "Payée", EN: "Paid" },
+};
 
 export const roleDisplayNames: Record<SafirRole, { FR: string; EN: string }> = {
   DISTRIBUTOR: { FR: "Distributeur Agréé", EN: "Authorized Distributor" },

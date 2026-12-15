@@ -272,15 +272,15 @@ export default function AdminControlTowerPage() {
                   <td className="px-4 py-3">
                     {actor.status === "ACTIVE" ? (
                       <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600">
-                        Actif
+                        {lang === "FR" ? "Actif" : "Active"}
                       </span>
                     ) : actor.status === "PENDING_KYC" ? (
                       <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-[#F7931E]">
-                        En attente KYC
+                        {lang === "FR" ? "En attente KYC" : "Pending KYC"}
                       </span>
                     ) : (
                       <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-600">
-                        Suspendu
+                        {lang === "FR" ? "Suspendu" : "Suspended"}
                       </span>
                     )}
                   </td>
@@ -291,7 +291,7 @@ export default function AdminControlTowerPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
                       >
                         <CheckCircle2 className="h-3 w-3" />
-                        Valider
+                        {lang === "FR" ? "Valider" : "Approve"}
                       </button>
                     )}
                     {actor.status === "ACTIVE" && (
@@ -300,7 +300,7 @@ export default function AdminControlTowerPage() {
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-red-500/30 text-red-600 text-xs font-semibold hover:bg-red-500/10"
                       >
                         <XCircle className="h-3 w-3" />
-                        Suspendre
+                        {lang === "FR" ? "Suspendre" : "Suspend"}
                       </button>
                     )}
                   </td>

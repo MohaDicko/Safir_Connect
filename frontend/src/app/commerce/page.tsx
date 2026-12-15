@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { SafirShell } from "@/components/SafirShell";
 import { useAuth } from "@/lib/auth-context";
-import { translations } from "@/lib/i18n";
+import { invoiceStatusLabels, poStatusLabels, translations } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { PickupOrderStatus } from "@/lib/types";
 
@@ -257,7 +257,7 @@ export default function CommercePage() {
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-[#1260EC]">
-                          {po.status}
+                          {poStatusLabels[po.status]?.[lang] ?? po.status}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right whitespace-nowrap">
@@ -390,6 +390,7 @@ export default function CommercePage() {
                   <tr>
                     <th className="px-5 py-3.5">{t.colDeliveryNum}</th>
                     <th className="px-5 py-3.5">{t.colPickupNum}</th>
+                    <th className="px-5 py-3.5">{t.colPoRef}</th>
                     <th className="px-5 py-3.5">{t.colFactory}</th>
                     <th className="px-5 py-3.5">{t.colDeliveredWeight}</th>
                     <th className="px-5 py-3.5">{t.colIssuedAt}</th>
@@ -399,7 +400,8 @@ export default function CommercePage() {
                   {deliveryNotes.map((bl) => (
                     <tr key={bl.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
                       <td className="px-5 py-4 font-semibold text-[#1260EC]">{bl.deliveryNoteNumber}</td>
-                      <td className="px-5 py-4">{bl.pickupNumber}</td>
+                      <td className="px-5 py-4 font-medium">{bl.pickupNumber}</td>
+                      <td className="px-5 py-4 text-slate-500">{bl.purchaseOrderNumber}</td>
                       <td className="px-5 py-4">{bl.factoryName}</td>
                       <td className="px-5 py-4 font-medium">{bl.deliveredQuantityTons} t</td>
                       <td className="px-5 py-4 text-slate-500">
@@ -421,6 +423,8 @@ export default function CommercePage() {
                   <tr>
                     <th className="px-5 py-3.5">{t.colInvoiceNum}</th>
                     <th className="px-5 py-3.5">{t.colBlRef}</th>
+                    <th className="px-5 py-3.5">{t.colPickupNum}</th>
+                    <th className="px-5 py-3.5">{t.colPoRef}</th>
                     <th className="px-5 py-3.5">{t.colFactory}</th>
                     <th className="px-5 py-3.5">{t.colAmount}</th>
                     <th className="px-5 py-3.5">{t.colStatus}</th>
@@ -430,14 +434,16 @@ export default function CommercePage() {
                   {invoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
                       <td className="px-5 py-4 font-semibold">{inv.invoiceNumber}</td>
-                      <td className="px-5 py-4">{inv.deliveryNoteNumber}</td>
+                      <td className="px-5 py-4 text-[#1260EC] font-medium">{inv.deliveryNoteNumber}</td>
+                      <td className="px-5 py-4">{inv.pickupNumber}</td>
+                      <td className="px-5 py-4 text-slate-500">{inv.purchaseOrderNumber}</td>
                       <td className="px-5 py-4">{inv.factoryName}</td>
                       <td className="px-5 py-4 font-bold">
                         {inv.amount.toLocaleString("fr-FR")} {inv.currencyCode}
                       </td>
                       <td className="px-5 py-4">
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600">
-                          {inv.status}
+                          {invoiceStatusLabels[inv.status]?.[lang] ?? inv.status}
                         </span>
                       </td>
                     </tr>

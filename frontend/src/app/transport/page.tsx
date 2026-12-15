@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { SafirShell } from "@/components/SafirShell";
 import { useAuth } from "@/lib/auth-context";
-import { translations } from "@/lib/i18n";
+import { missionStatusLabels, translations, vectorLabels } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { LogisticsVector, MissionStatus } from "@/lib/types";
 
@@ -305,7 +305,7 @@ export default function TransportPage() {
                       {tr.destinationCountryCode})
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-300 mt-1">
-                      {tr.shipperName} · <strong>{tr.weightTons} t</strong> · {tr.vector}
+                      {tr.shipperName} · <strong>{tr.weightTons} t</strong> · {vectorLabels[tr.vector][lang]}
                     </div>
                     <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-[var(--border)] text-[11px]">
                       <span className="text-slate-400">
@@ -512,7 +512,7 @@ export default function TransportPage() {
                         {order.transportOrderNumber}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F7931E]/15 text-[#F7931E]">
-                        {order.missionStatus}
+                        {missionStatusLabels[order.missionStatus][lang]}
                       </span>
                     </div>
                     <div className="text-sm font-semibold">
@@ -536,7 +536,7 @@ export default function TransportPage() {
                       <input
                         value={locationInput}
                         onChange={(e) => setLocationInput(e.target.value)}
-                        placeholder="Localisation..."
+                        placeholder={lang === "FR" ? "Localisation..." : "Location..."}
                         className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs w-48"
                       />
                       {(
@@ -557,7 +557,7 @@ export default function TransportPage() {
                               : "border-[var(--border)] hover:bg-slate-100 dark:hover:bg-white/10"
                           }`}
                         >
-                          {st}
+                          {missionStatusLabels[st][lang]}
                         </button>
                       ))}
                     </div>
