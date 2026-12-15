@@ -108,6 +108,13 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const REQUIRE_AUTH = process.env.NEXT_PUBLIC_REQUIRE_AUTH !== "false";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
+function canCallApi(): boolean {
+  if (typeof window === "undefined") return false;
+  const apiIsLocal = API_URL.includes("localhost") || API_URL.includes("127.0.0.1");
+  const onRemote = window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1";
+  return !(apiIsLocal && onRemote);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserSession>(DEMO_USERS.DISTRIBUTOR);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!REQUIRE_AUTH);
@@ -130,23 +137,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithCredentials = async (email: string, password: string) => {
     const normalized = email.trim().toLowerCase();
-    try {
-      const res = await fetch(`${API_URL}/api/identity/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalized, password }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser({ ...data.user, token: data.accessToken });
-        setIsAuthenticated(true);
-        return { ok: true };
+    if (canCallApi()) {
+      try {
+        const res = await fetch(`${API_URL}/api/identity/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalized, password }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setUser({ ...data.user, token: data.accessToken });
+          setIsAuthenticated(true);
+          return { ok: true };
+        }
+        if (res.status === 401) {
+          return { ok: false, error: "Email ou mot de passe incorrect." };
+        }
+      } catch {
+        // Backend non démarré : fallback sur les comptes démo en local
       }
-      if (res.status === 401) {
-        return { ok: false, error: "Email ou mot de passe incorrect." };
-      }
-    } catch {
-      // Backend non démarré : fallback sur les comptes démo en local
     }
 
     const demoMatch = Object.values(DEMO_USERS).find(
@@ -175,25 +184,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       DSI_ADMIN: 5,
     };
 
-    try {
-      const res = await fetch(`${API_URL}/api/identity/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...payload,
-          tenantType: tenantTypeMap[payload.role] ?? 3,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser({ ...data.user, token: data.accessToken });
-        setIsAuthenticated(true);
-        return { ok: true };
+    if (canCallApi()) {
+      try {
+        const res = await fetch(`${API_URL}/api/identity/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            tenantType: tenantTypeMap[payload.role] ?? 3,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setUser({ ...data.user, token: data.accessToken });
+          setIsAuthenticated(true);
+          return { ok: true };
+        }
+        const errBody = await res.json().catch(() => null);
+        if (errBody?.error) return { ok: false, error: errBody.error };
+      } catch {
+        // Backend non démarré : création de session locale pour test
       }
-      const errBody = await res.json().catch(() => null);
-      if (errBody?.error) return { ok: false, error: errBody.error };
-    } catch {
-      // Backend non démarré : création de session locale pour test
     }
 
     setUser({

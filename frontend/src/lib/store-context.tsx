@@ -18,6 +18,13 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
+function canCallApi(): boolean {
+  if (typeof window === "undefined") return false;
+  const apiIsLocal = API_URL.includes("localhost") || API_URL.includes("127.0.0.1");
+  const onRemote = window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1";
+  return !(apiIsLocal && onRemote);
+}
+
 interface StoreContextValue {
   purchaseOrders: PurchaseOrder[];
   pickupOrders: PickupOrder[];
@@ -501,7 +508,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Synchronisation opportuniste avec Safir.Api dès qu'un JWT valide est présent
   useEffect(() => {
-    if (!user.token) {
+    if (!user.token || !canCallApi()) {
       setApiConnected(false);
       return;
     }
