@@ -1,0 +1,158 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Safir.BuildingBlocks.Domain.ValueObjects;
+using Safir.Modules.Identity.Domain;
+using Safir.Modules.Identity.Infrastructure;
+using Safir.Modules.Identity.Services;
+
+namespace Safir.Modules.Identity.Endpoints;
+
+public static class IdentityEndpoints
+{
+    public sealed record RegisterRequest(
+        string Email,
+        string Password,
+        string FullName,
+        string PhoneNumber,
+        string Role,
+        string OrganizationName,
+        TenantType TenantType,
+        string CountryCode = "ML",
+        string CurrencyCode = Money.DefaultCurrency);
+
+    public sealed record LoginRequest(string Email, string Password);
+
+    public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/identity").WithTags("Identity & Auth");
+
+        group.MapPost("/register", async (
+            RegisterRequest req,
+            IdentityDbContext db,
+            TokenService tokenService,
+            CancellationToken ct) =>
+        {
+            if (!SafirRoles.All.Contains(req.Role))
+                return Results.BadRequest(new { error = $"Rôle invalide. Rôles autorisés : {string.Join(", ", SafirRoles.All)}" });
+
+            var normalizedEmail = req.Email.Trim().ToLowerInvariant();
+            if (await db.Users.AnyAsync(u => u.Email == normalizedEmail, ct))
+                return Results.Conflict(new { error = "Un compte existe déjà avec cet email." });
+
+            var tenant = new Tenant(req.OrganizationName, req.TenantType, req.CountryCode, req.CurrencyCode);
+            var user = new AppUser(
+                tenant.Id,
+                normalizedEmail,
+                req.FullName,
+                req.PhoneNumber,
+                TokenService.HashPassword(req.Password),
+                req.Role);
+
+            db.Tenants.Add(tenant);
+            db.Users.Add(user);
+            await db.SaveChangesAsync(ct);
+
+            var token = tokenService.GenerateAccessToken(user, tenant);
+            return Results.Created($"/api/identity/users/{user.Id}", new
+            {
+                accessToken = token,
+                user = new { user.Id, user.Email, user.FullName, user.Role, tenantId = tenant.Id, tenant.Name, tenant.CountryCode, tenant.DefaultCurrencyCode }
+            });
+        });
+
+        group.MapPost("/login", async (
+            LoginRequest req,
+            IdentityDbContext db,
+            TokenService tokenService,
+            CancellationToken ct) =>
+        {
+            var normalizedEmail = req.Email.Trim().ToLowerInvariant();
+            var user = await db.Users.Include(u => u.Tenant)
+                .FirstOrDefaultAsync(u => u.Email == normalizedEmail && u.IsActive, ct);
+
+            if (user is null || user.Tenant is null || !TokenService.VerifyPassword(req.Password, user.PasswordHash))
+                return Results.Unauthorized();
+
+            var token = tokenService.GenerateAccessToken(user, user.Tenant);
+            return Results.Ok(new
+            {
+                accessToken = token,
+                user = new
+                {
+                    user.Id,
+                    user.Email,
+                    user.FullName,
+                    user.Role,
+                    tenantId = user.Tenant.Id,
+                    tenantName = user.Tenant.Name,
+                    user.Tenant.CountryCode,
+                    user.Tenant.DefaultCurrencyCode
+                }
+            });
+        });
+
+        group.MapGet("/me", (ClaimsPrincipal principal) =>
+        {
+            return Results.Ok(new
+            {
+                userId = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"),
+                email = principal.FindFirstValue(ClaimTypes.Email) ?? principal.FindFirstValue("email"),
+                fullName = principal.FindFirstValue(ClaimTypes.Name),
+                role = principal.FindFirstValue(ClaimTypes.Role),
+                tenantId = principal.FindFirstValue("tenant_id"),
+                tenantName = principal.FindFirstValue("tenant_name"),
+                countryCode = principal.FindFirstValue("country_code"),
+                currencyCode = principal.FindFirstValue("currency_code")
+            });
+        }).RequireAuthorization();
+
+        // --- Endpoints Tour de Contrôle DSI (DSI_ADMIN) ---
+        group.MapGet("/users", async (ClaimsPrincipal principal, IdentityDbContext db, CancellationToken ct) =>
+        {
+            var role = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            var users = await db.Users.Include(u => u.Tenant)
+                .OrderByDescending(u => u.CreatedAtUtc)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.FullName,
+                    u.Role,
+                    u.IsActive,
+                    tenantName = u.Tenant != null ? u.Tenant.Name : "",
+                    countryCode = u.Tenant != null ? u.Tenant.CountryCode : "ML",
+                    currencyCode = u.Tenant != null ? u.Tenant.DefaultCurrencyCode : "XOF"
+                })
+                .ToListAsync(ct);
+
+            return Results.Ok(users);
+        }).RequireAuthorization();
+
+        group.MapPatch("/users/{id:guid}/status", async (
+            Guid id,
+            bool isActive,
+            ClaimsPrincipal principal,
+            IdentityDbContext db,
+            CancellationToken ct) =>
+        {
+            var role = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            var user = await db.Users.FindAsync([id], ct);
+            if (user is null) return Results.NotFound();
+
+            user.SetActiveStatus(isActive);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { user.Id, user.IsActive });
+        }).RequireAuthorization();
+
+        return app;
+    }
+}

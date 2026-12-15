@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Node / Next.js
+node_modules/
+.next/
+dist/
+
+# Env & Secrets
+.env
+.env.local
+appsettings.*.local.json

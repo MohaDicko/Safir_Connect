@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Safir.BuildingBlocks\Safir.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Identity\Safir.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Commerce\Safir.Modules.Commerce.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Transport\Safir.Modules.Transport.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Integrations\Safir.Modules.Integrations.csproj" />
+  </ItemGroup>
+</Project>

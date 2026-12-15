@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Safir.BuildingBlocks\Safir.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Commerce\Safir.Modules.Commerce.csproj" />
+    <ProjectReference Include="..\Safir.Modules.Transport\Safir.Modules.Transport.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,246 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { SafirRole, UserSession } from "./types";
+
+export const DEMO_USERS: Record<SafirRole, UserSession> = {
+  DISTRIBUTOR: {
+    userId: "u-dist-1",
+    email: "diallo.distribution@bamako-negoce.ml",
+    fullName: "Moussa Diallo",
+    role: "DISTRIBUTOR",
+    tenantId: "t-dist-1",
+    tenantName: "Bamako Négoce & Distribution",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+  FACTORY_ADMIN: {
+    userId: "u-fac-1",
+    email: "expeditions@cimenterie-sahel.ml",
+    fullName: "Aminata Traoré",
+    role: "FACTORY_ADMIN",
+    tenantId: "t-fac-1",
+    tenantName: "Cimenterie du Sahel (Usine)",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+  SHIPPER: {
+    userId: "u-ship-1",
+    email: "import@dakar-trading.sn",
+    fullName: "Cheikh Ndiaye",
+    role: "SHIPPER",
+    tenantId: "t-ship-1",
+    tenantName: "Dakar Trading Import-Export",
+    countryCode: "SN",
+    currencyCode: "XOF",
+  },
+  CARRIER_FLEET_MANAGER: {
+    userId: "u-car-1",
+    email: "parc@corridor-express.ml",
+    fullName: "Bakary Coulibaly",
+    role: "CARRIER_FLEET_MANAGER",
+    tenantId: "t-car-1",
+    tenantName: "Corridor Express Flotte",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+  OWNER_DRIVER: {
+    userId: "u-own-1",
+    email: "boubacar.camion@fret-mali.ml",
+    fullName: "Boubacar Sidibé",
+    role: "OWNER_DRIVER",
+    tenantId: "t-own-1",
+    tenantName: "Propriétaire-Chauffeur Indépendant",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+  FLEET_DRIVER: {
+    userId: "u-drv-1",
+    email: "sekou.chauffeur@corridor-express.ml",
+    fullName: "Sékou Keïta",
+    role: "FLEET_DRIVER",
+    tenantId: "t-car-1",
+    tenantName: "Corridor Express Flotte",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+  DSI_ADMIN: {
+    userId: "u-dsi-1",
+    email: "mohamed.dicko@safirconsulting.net",
+    fullName: "Mohamed Dicko",
+    role: "DSI_ADMIN",
+    tenantId: "t-dsi-1",
+    tenantName: "Safir Consulting — Tour de Contrôle",
+    countryCode: "ML",
+    currencyCode: "XOF",
+  },
+};
+
+interface RegisterPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber: string;
+  role: SafirRole;
+  organizationName: string;
+  countryCode: string;
+  currencyCode: string;
+}
+
+interface AuthContextValue {
+  user: UserSession;
+  isAuthenticated: boolean;
+  requireAuth: boolean;
+  lang: "FR" | "EN";
+  darkMode: boolean;
+  setRoleDemo: (role: SafirRole) => void;
+  loginWithCredentials: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  registerAccount: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string }>;
+  loginDemoRole: (role: SafirRole) => void;
+  logout: () => void;
+  toggleLang: () => void;
+  toggleDarkMode: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+// Mettre NEXT_PUBLIC_REQUIRE_AUTH=true dans .env.local pour forcer la page /login
+const REQUIRE_AUTH = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserSession>(DEMO_USERS.DISTRIBUTOR);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!REQUIRE_AUTH);
+  const [lang, setLang] = useState<"FR" | "EN">("FR");
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+  }, [darkMode]);
+
+  const setRoleDemo = (role: SafirRole) => {
+    setUser(DEMO_USERS[role]);
+    setIsAuthenticated(true);
+  };
+
+  const loginDemoRole = (role: SafirRole) => {
+    setUser(DEMO_USERS[role]);
+    setIsAuthenticated(true);
+  };
+
+  const loginWithCredentials = async (email: string, password: string) => {
+    const normalized = email.trim().toLowerCase();
+    try {
+      const res = await fetch(`${API_URL}/api/identity/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: normalized, password }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUser({ ...data.user, token: data.accessToken });
+        setIsAuthenticated(true);
+        return { ok: true };
+      }
+      if (res.status === 401) {
+        return { ok: false, error: "Email ou mot de passe incorrect." };
+      }
+    } catch {
+      // Backend non démarré : fallback sur les comptes démo en local
+    }
+
+    const demoMatch = Object.values(DEMO_USERS).find(
+      (u) => u.email.toLowerCase() === normalized
+    );
+    if (demoMatch && password.length >= 4) {
+      setUser(demoMatch);
+      setIsAuthenticated(true);
+      return { ok: true };
+    }
+
+    return {
+      ok: false,
+      error: "Identifiants invalides (en mode local, utilisez un compte démo ci-dessous).",
+    };
+  };
+
+  const registerAccount = async (payload: RegisterPayload) => {
+    const tenantTypeMap: Record<SafirRole, number> = {
+      FACTORY_ADMIN: 1,
+      DISTRIBUTOR: 2,
+      SHIPPER: 3,
+      CARRIER_FLEET_MANAGER: 4,
+      OWNER_DRIVER: 4,
+      FLEET_DRIVER: 4,
+      DSI_ADMIN: 5,
+    };
+
+    try {
+      const res = await fetch(`${API_URL}/api/identity/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...payload,
+          tenantType: tenantTypeMap[payload.role] ?? 3,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUser({ ...data.user, token: data.accessToken });
+        setIsAuthenticated(true);
+        return { ok: true };
+      }
+      const errBody = await res.json().catch(() => null);
+      if (errBody?.error) return { ok: false, error: errBody.error };
+    } catch {
+      // Backend non démarré : création de session locale pour test
+    }
+
+    setUser({
+      userId: `u-${Date.now()}`,
+      email: payload.email.trim().toLowerCase(),
+      fullName: payload.fullName.trim(),
+      role: payload.role,
+      tenantId: `t-${Date.now()}`,
+      tenantName: payload.organizationName.trim(),
+      countryCode: payload.countryCode.toUpperCase(),
+      currencyCode: payload.currencyCode.toUpperCase(),
+    });
+    setIsAuthenticated(true);
+    return { ok: true };
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+  };
+
+  const toggleLang = () => setLang((prev) => (prev === "FR" ? "EN" : "FR"));
+  const toggleDarkMode = () => setDarkMode((prev) => !prev);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated,
+        requireAuth: REQUIRE_AUTH,
+        lang,
+        darkMode,
+        setRoleDemo,
+        loginWithCredentials,
+        registerAccount,
+        loginDemoRole,
+        logout,
+        toggleLang,
+        toggleDarkMode,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth doit être utilisé dans AuthProvider");
+  return ctx;
+}

@@ -1,0 +1,82 @@
+================================================================================
+SAFIR CONNECT — LOGIQUE MÉTIER GLOBALE, RÔLES & ORCHESTRATION (LOT 1)
+================================================================================
+Référence : Alignement Direction (Ibrahim Niangado) & Architecture Safir Connect
+Dernière mise à jour : Décembre 2026
+
+--------------------------------------------------------------------------------
+1. LES 5 ACTEURS DU SYSTÈME
+--------------------------------------------------------------------------------
+1. SAFIR (DSI_ADMIN)               : La moelle épinière (Super Admin & Tour de Contrôle)
+2. DISTRIBUTEUR (DISTRIBUTOR)      : Client B2B des usines (Safir Commerce)
+3. USINE (FACTORY_ADMIN)           : Site industriel producteur (Safir Commerce)
+4. DONNEUR D'ORDRE / CHARGEUR      : Tout acteur ayant du fret à transporter
+   (SHIPPER ou DISTRIBUTEUR)         (Safir Transport)
+5. TRANSPORTEUR                    : Armateur / Chef de Parc ou Propriétaire-Chauffeur
+   (CARRIER_FLEET_MANAGER /          (Safir Transport)
+    OWNER_DRIVER)
+
+Note sur les comptes et portails :
+- Chaque acteur possède son propre compte (lié à son entreprise et à son rôle).
+- C'est une plateforme web unique : à la connexion, chaque acteur arrive
+  automatiquement dans son propre espace (ses menus, ses actions, ses données).
+
+--------------------------------------------------------------------------------
+2. ORCHESTRATION DE BOUT EN BOUT (QUI FAIT QUOI ?)
+--------------------------------------------------------------------------------
+
+[ÉTAPE 0] SAFIR — SUPER ADMIN (DSI_ADMIN) : La moelle épinière
+- Initialise l'écosystème : crée les comptes Usines, active les Distributeurs
+  agréés et paramètre les habilitations (quelle usine vend à quel distributeur).
+- Valide les inscriptions des Donneurs d'Ordre et des Transporteurs (KYC).
+- Supervise en temps réel l'ensemble des flux (commandes, bons d'enlèvement,
+  quotations, missions) depuis la Tour de Contrôle.
+- Gère les passerelles d'intégration externes (Webhooks ERP / futur SAP BTP).
+
+[ÉTAPE 1] LE DISTRIBUTEUR (Safir Commerce)
+- Action 1 : Choisit une usine autorisée et crée/modifie un Bon de Commande (BC).
+- Reporting (lecture seule) :
+  * Consulte ses Bons d'Enlèvement (BE) générés par l'usine et leur statut :
+    - OUVERT (émis par l'usine, pas encore arrivé sur site)
+    - À L'USINE (a passé la guérite de l'usine)
+    - SORTI (chargé et transformé en Bordereau de Livraison)
+  * Consulte ses Bordereaux de Réception (BL) et ses Factures Fournisseurs.
+- Action 2 (Passerelle) : Sur un BE au statut OUVERT, clique sur
+  "Chercher un camion" pour basculer automatiquement le besoin vers Safir Transport.
+
+[ÉTAPE 2] L'USINE (Safir Commerce)
+- Reçoit les Bons de Commande (BC) envoyés par les distributeurs.
+- Une fois la commande validée/payée, génère dans son propre système (ou sur
+  son portail Safir) un ou plusieurs Bons d'Enlèvement (BE) au statut OUVERT.
+- Informe la plateforme du passage physique du camion :
+  * Entrée guérite -> statut du BE passe à À L'USINE.
+  * Sortie chargée -> statut du BE passe à SORTI, accompagné du Bordereau de
+    Livraison (BL) et de la Facture Client.
+
+[ÉTAPE 3] LE DONNEUR D'ORDRE / CHARGEUR (Safir Transport)
+(Peut être un Distributeur venant de Safir Commerce, OU un acteur indépendant :
+ commerçant à Dakar, importateur, compagnie minière, industriel, etc.)
+- Crée et publie un Besoin de Transport (Point A -> Point B, tonnage, vecteur
+  Fret Sec / Citerne / Conteneur, devise) directement ou via la passerelle Commerce.
+- Reçoit les offres (Quotations) des transporteurs dans son Cockpit avec un
+  classement automatique (Prix, Note/Fiabilité, Délai).
+- Sélectionne l'offre retenue -> génère automatiquement le Bon de Commande
+  Transport (BCT) officiel envoyé au transporteur choisi.
+- Suit l'avancement de la mission en temps réel sur son tableau de bord
+  (en route, à l'usine, chargé, en transit, livré).
+
+[ÉTAPE 4] LE TRANSPORTEUR (Safir Transport)
+- Consulte les besoins de transport ouverts sur la Bourse de Fret.
+- Postule en soumettant une Quotation (tarif, véhicule proposé, délai estimé).
+  * Règle de confidentialité (Enchère scellée) : un transporteur ne voit jamais
+    les prix proposés par ses concurrents.
+- S'il est retenu, reçoit le Bon de Commande Transport (BCT), affecte son camion
+  et exécute la mission en mettant à jour les jalons terrain jusqu'à la livraison.
+
+--------------------------------------------------------------------------------
+3. RÉSUMÉ EN UNE LIGNE
+--------------------------------------------------------------------------------
+Safir paramètre et supervise -> Le Distributeur commande -> L'Usine émet le BE
+-> Le Chargeur publie le besoin -> Les Transporteurs cotent -> Le Chargeur
+choisit -> L'Usine charge et émet BL/Facture -> Suivi temps réel partagé.
+================================================================================

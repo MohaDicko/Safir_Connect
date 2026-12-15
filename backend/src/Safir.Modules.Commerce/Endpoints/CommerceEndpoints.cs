@@ -1,0 +1,207 @@
+using MediatR;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Safir.BuildingBlocks.Domain.ValueObjects;
+using Safir.BuildingBlocks.Events;
+using Safir.Modules.Commerce.Domain;
+using Safir.Modules.Commerce.Infrastructure;
+
+namespace Safir.Modules.Commerce.Endpoints;
+
+public static class CommerceEndpoints
+{
+    public sealed record CreateFactoryRequest(Guid TenantId, string Name, string CountryCode, string City, string CurrencyCode = Money.DefaultCurrency);
+    public sealed record CreateDistributorRequest(Guid TenantId, string Name, string CountryCode, string City, string? Address);
+    public sealed record CreateProductRequest(string Sku, string Name, string Unit, decimal UnitPrice, string CurrencyCode = Money.DefaultCurrency);
+    public sealed record OrderLineInput(Guid ProductId, decimal Quantity);
+    public sealed record CreatePurchaseOrderRequest(Guid FactoryId, Guid DistributorId, List<OrderLineInput> Lines, string? Notes);
+    public sealed record UpdatePurchaseOrderRequest(string? Notes);
+    public sealed record CreatePickupOrderRequest(Guid PurchaseOrderId, string PickupNumber, decimal QuantityTons, string CargoDescription);
+    public sealed record FactoryExitRequest(string DeliveryNoteNumber, decimal DeliveredQuantityTons, string? InvoiceNumber, decimal? InvoiceAmount);
+
+    public static IEndpointRouteBuilder MapCommerceEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/commerce").WithTags("Safir Commerce (Lot 1)");
+
+        // --- Référentiels Usines, Distributeurs, Produits ---
+        group.MapGet("/factories", async (CommerceDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.Factories.Where(f => f.IsActive).ToListAsync(ct)));
+
+        group.MapPost("/factories", async (CreateFactoryRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var factory = new Factory(req.TenantId, req.Name, req.CountryCode, req.City, req.CurrencyCode);
+            db.Factories.Add(factory);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/factories/{factory.Id}", factory);
+        }).RequireAuthorization();
+
+        group.MapGet("/factories/{factoryId:guid}/products", async (Guid factoryId, CommerceDbContext db, CancellationToken ct) =>
+            Results.Ok(await db.Products.Where(p => p.FactoryId == factoryId && p.IsActive).ToListAsync(ct)));
+
+        group.MapPost("/factories/{factoryId:guid}/products", async (Guid factoryId, CreateProductRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var product = new Product(factoryId, req.Sku, req.Name, req.Unit, req.UnitPrice, req.CurrencyCode);
+            db.Products.Add(product);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/products/{product.Id}", product);
+        }).RequireAuthorization();
+
+        group.MapPost("/distributors", async (CreateDistributorRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var distributor = new Distributor(req.TenantId, req.Name, req.CountryCode, req.City, req.Address);
+            db.Distributors.Add(distributor);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/distributors/{distributor.Id}", distributor);
+        }).RequireAuthorization();
+
+        // --- Commandes Distributeur (CRUD) ---
+        group.MapGet("/purchase-orders", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.PurchaseOrders.Include(x => x.Lines).AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/purchase-orders", async (CreatePurchaseOrderRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var factory = await db.Factories.FindAsync([req.FactoryId], ct);
+            if (factory is null) return Results.NotFound(new { error = "Usine introuvable." });
+
+            var orderNumber = $"BC-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            var po = new PurchaseOrder(orderNumber, req.FactoryId, req.DistributorId, factory.CurrencyCode, req.Notes);
+
+            var productIds = req.Lines.Select(l => l.ProductId).Distinct().ToList();
+            var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+
+            foreach (var line in req.Lines)
+            {
+                if (!products.TryGetValue(line.ProductId, out var product))
+                    return Results.BadRequest(new { error = $"Produit {line.ProductId} introuvable." });
+
+                po.AddLine(product.Id, product.Name, line.Quantity, product.Unit, product.UnitPrice);
+            }
+
+            db.PurchaseOrders.Add(po);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/purchase-orders/{po.Id}", po);
+        }).RequireAuthorization();
+
+        group.MapPut("/purchase-orders/{id:guid}", async (Guid id, UpdatePurchaseOrderRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var po = await db.PurchaseOrders.FindAsync([id], ct);
+            if (po is null) return Results.NotFound();
+            po.UpdateNotes(req.Notes);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(po);
+        }).RequireAuthorization();
+
+        // --- Bons d'Enlèvement (Lecture Distributeur + Passerelle Transport) ---
+        group.MapGet("/pickup-orders", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.PickupOrders.AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/pickup-orders/{id:guid}/request-transport", async (
+            Guid id,
+            CommerceDbContext db,
+            IPublisher publisher,
+            CancellationToken ct) =>
+        {
+            var pickup = await db.PickupOrders.FindAsync([id], ct);
+            if (pickup is null) return Results.NotFound();
+
+            var factory = await db.Factories.FindAsync([pickup.FactoryId], ct);
+            var distributor = await db.Distributors.FindAsync([pickup.DistributorId], ct);
+            if (factory is null || distributor is null) return Results.BadRequest(new { error = "Usine ou distributeur manquant." });
+
+            pickup.MarkTransportRequested();
+            await db.SaveChangesAsync(ct);
+
+            var integrationEvent = new PickupOrderTransportRequestedIntegrationEvent(
+                Guid.NewGuid(),
+                DateTime.UtcNow,
+                pickup.Id,
+                pickup.PickupNumber,
+                distributor.Id,
+                distributor.Name,
+                new GeoLocation(factory.CountryCode, factory.City, factory.Address),
+                new GeoLocation(distributor.CountryCode, distributor.City, distributor.Address),
+                pickup.QuantityTons,
+                pickup.CargoDescription,
+                factory.CurrencyCode);
+
+            await publisher.Publish(integrationEvent, ct);
+            return Results.Ok(new { message = "Besoin de transport transmis à Safir Transport.", pickupOrderId = pickup.Id });
+        }).RequireAuthorization();
+
+        // --- Actions Usine (Portail Usine / Connecteur ERP) ---
+        group.MapPost("/factory/pickup-orders", async (CreatePickupOrderRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var po = await db.PurchaseOrders.FindAsync([req.PurchaseOrderId], ct);
+            if (po is null) return Results.NotFound(new { error = "Bon de commande introuvable." });
+
+            po.ConfirmByFactory();
+            var pickup = new PickupOrder(req.PickupNumber, po.Id, po.FactoryId, po.DistributorId, req.QuantityTons, req.CargoDescription);
+            db.PickupOrders.Add(pickup);
+            await db.SaveChangesAsync(ct);
+
+            return Results.Created($"/api/commerce/pickup-orders/{pickup.Id}", pickup);
+        }).RequireAuthorization();
+
+        group.MapPatch("/factory/pickup-orders/{id:guid}/gate-entry", async (Guid id, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var pickup = await db.PickupOrders.FindAsync([id], ct);
+            if (pickup is null) return Results.NotFound();
+            pickup.MarkAtFactoryGate();
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(pickup);
+        }).RequireAuthorization();
+
+        group.MapPost("/factory/pickup-orders/{id:guid}/exit", async (Guid id, FactoryExitRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var pickup = await db.PickupOrders.FindAsync([id], ct);
+            if (pickup is null) return Results.NotFound();
+
+            var factory = await db.Factories.FindAsync([pickup.FactoryId], ct);
+            pickup.MarkLoadedAndExited();
+
+            var bl = new DeliveryNote(req.DeliveryNoteNumber, pickup.Id, pickup.FactoryId, pickup.DistributorId, req.DeliveredQuantityTons);
+            db.DeliveryNotes.Add(bl);
+
+            Invoice? invoice = null;
+            if (!string.IsNullOrWhiteSpace(req.InvoiceNumber) && req.InvoiceAmount.HasValue)
+            {
+                invoice = new Invoice(req.InvoiceNumber, bl.Id, pickup.FactoryId, pickup.DistributorId, req.InvoiceAmount.Value, factory?.CurrencyCode ?? Money.DefaultCurrency);
+                db.Invoices.Add(invoice);
+            }
+
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { pickup, deliveryNote = bl, invoice });
+        }).RequireAuthorization();
+
+        // --- Reporting BL & Factures ---
+        group.MapGet("/delivery-notes", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.DeliveryNotes.AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.IssuedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapGet("/invoices", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.Invoices.AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.IssuedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        return app;
+    }
+}
