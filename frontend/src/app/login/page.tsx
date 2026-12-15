@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import safirLogo from "../../../logo safir.png";
 import { ArrowRight, Building, Lock, Mail, Moon, Phone, ShieldCheck, Sparkles, Sun, User } from "lucide-react";
 import { DEMO_USERS, useAuth } from "@/lib/auth-context";
-import { translations } from "@/lib/i18n";
+import { roleDisplayNames, translations } from "@/lib/i18n";
 import { SafirRole } from "@/lib/types";
 
 const COUNTRIES: { code: string; name: string; defaultCurrency: string }[] = [
@@ -30,12 +30,12 @@ const COUNTRIES: { code: string; name: string; defaultCurrency: string }[] = [
   { code: "US", name: "États-Unis", defaultCurrency: "USD" },
 ];
 
-const QUICK_ROLES: { role: SafirRole; label: string; badge: string }[] = [
-  { role: "DISTRIBUTOR", label: "Distributeur (Safir Commerce)", badge: "Commerce" },
-  { role: "FACTORY_ADMIN", label: "Usine / Site Industriel", badge: "Commerce" },
-  { role: "SHIPPER", label: "Commerçant Chargeur (Dakar)", badge: "Transport" },
-  { role: "CARRIER_FLEET_MANAGER", label: "Armateur / Transporteur", badge: "Transport" },
-  { role: "DSI_ADMIN", label: "Tour de Contrôle DSI", badge: "Admin" },
+const QUICK_ROLES: { role: SafirRole; badgeFr: string; badgeEn: string }[] = [
+  { role: "DISTRIBUTOR", badgeFr: "Commerce", badgeEn: "Commerce" },
+  { role: "FACTORY_ADMIN", badgeFr: "Commerce", badgeEn: "Commerce" },
+  { role: "SHIPPER", badgeFr: "Transport", badgeEn: "Transport" },
+  { role: "CARRIER_FLEET_MANAGER", badgeFr: "Transport", badgeEn: "Transport" },
+  { role: "DSI_ADMIN", badgeFr: "Admin", badgeEn: "Admin" },
 ];
 
 export default function LoginPage() {
@@ -290,17 +290,17 @@ export default function LoginPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold mb-1">Profil / Rôle</label>
+                <label className="block text-xs font-semibold mb-1">{t.roleLabel}</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as SafirRole)}
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
                 >
-                  <option value="SHIPPER">Donneur d&apos;Ordre / Chargeur (Commerçant, Minier...)</option>
-                  <option value="CARRIER_FLEET_MANAGER">Armateur / Société de Transport</option>
-                  <option value="OWNER_DRIVER">Propriétaire-Chauffeur indépendant</option>
-                  <option value="DISTRIBUTOR">Distributeur Agréé (Safir Commerce)</option>
-                  <option value="FACTORY_ADMIN">Usine / Site Industriel (Safir Commerce)</option>
+                  <option value="SHIPPER">{roleDisplayNames.SHIPPER[lang]}</option>
+                  <option value="CARRIER_FLEET_MANAGER">{roleDisplayNames.CARRIER_FLEET_MANAGER[lang]}</option>
+                  <option value="OWNER_DRIVER">{roleDisplayNames.OWNER_DRIVER[lang]}</option>
+                  <option value="DISTRIBUTOR">{roleDisplayNames.DISTRIBUTOR[lang]}</option>
+                  <option value="FACTORY_ADMIN">{roleDisplayNames.FACTORY_ADMIN[lang]}</option>
                 </select>
               </div>
 
@@ -456,11 +456,11 @@ export default function LoginPage() {
                   className="flex items-center justify-between px-3 py-2 rounded-lg border border-[var(--border)] hover:border-[#1260EC] hover:bg-blue-500/5 text-left text-xs transition"
                 >
                   <div>
-                    <div className="font-semibold">{item.label}</div>
+                    <div className="font-semibold">{roleDisplayNames[item.role][lang]}</div>
                     <div className="text-[11px] text-slate-400">{DEMO_USERS[item.role].email}</div>
                   </div>
                   <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#0A1F44] text-[10px] font-bold">
-                    {item.badge}
+                    {lang === "FR" ? item.badgeFr : item.badgeEn}
                   </span>
                 </button>
               ))}

@@ -1,4 +1,16 @@
+import { SafirRole } from "./types";
+
 export type Lang = "FR" | "EN";
+
+export const roleDisplayNames: Record<SafirRole, { FR: string; EN: string }> = {
+  DISTRIBUTOR: { FR: "Distributeur Agréé", EN: "Authorized Distributor" },
+  FACTORY_ADMIN: { FR: "Usine / Site Industriel", EN: "Factory / Industrial Site" },
+  SHIPPER: { FR: "Donneur d'Ordre (Chargeur)", EN: "Shipper / Cargo Owner" },
+  CARRIER_FLEET_MANAGER: { FR: "Armateur / Transporteur", EN: "Carrier / Fleet Manager" },
+  OWNER_DRIVER: { FR: "Propriétaire-Chauffeur", EN: "Owner-Driver" },
+  FLEET_DRIVER: { FR: "Chauffeur Flotte", EN: "Fleet Driver" },
+  DSI_ADMIN: { FR: "Tour de Contrôle DSI", EN: "DSI Control Tower" },
+};
 
 export const translations = {
   FR: {

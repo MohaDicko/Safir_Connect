@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { SafirShell } from "@/components/SafirShell";
 import { useAuth } from "@/lib/auth-context";
+import { roleDisplayNames } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { SafirRole } from "@/lib/types";
 
@@ -113,12 +114,12 @@ export default function AdminControlTowerPage() {
                   onChange={(e) => setRole(e.target.value as SafirRole)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm"
                 >
-                  <option value="FACTORY_ADMIN">Usine / Site Industriel (FACTORY_ADMIN)</option>
-                  <option value="DISTRIBUTOR">Distributeur Agréé (DISTRIBUTOR)</option>
-                  <option value="SHIPPER">Donneur d&apos;Ordre / Chargeur (SHIPPER)</option>
-                  <option value="CARRIER_FLEET_MANAGER">Armateur / Transporteur (CARRIER)</option>
-                  <option value="OWNER_DRIVER">Propriétaire-Chauffeur (OWNER_DRIVER)</option>
-                  <option value="DSI_ADMIN">Administrateur Safir (DSI_ADMIN)</option>
+                  <option value="FACTORY_ADMIN">{roleDisplayNames.FACTORY_ADMIN[lang]}</option>
+                  <option value="DISTRIBUTOR">{roleDisplayNames.DISTRIBUTOR[lang]}</option>
+                  <option value="SHIPPER">{roleDisplayNames.SHIPPER[lang]}</option>
+                  <option value="CARRIER_FLEET_MANAGER">{roleDisplayNames.CARRIER_FLEET_MANAGER[lang]}</option>
+                  <option value="OWNER_DRIVER">{roleDisplayNames.OWNER_DRIVER[lang]}</option>
+                  <option value="DSI_ADMIN">{roleDisplayNames.DSI_ADMIN[lang]}</option>
                 </select>
               </div>
               <div>
@@ -217,13 +218,13 @@ export default function AdminControlTowerPage() {
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 dark:bg-[#0A1F44] text-xs uppercase text-slate-500 dark:text-slate-300 border-b border-[var(--border)]">
               <tr>
-                <th className="px-4 py-3">Organisation</th>
-                <th className="px-4 py-3">Responsable</th>
-                <th className="px-4 py-3">Rôle</th>
-                <th className="px-4 py-3">Zone</th>
-                <th className="px-4 py-3">Habilitations Usines</th>
-                <th className="px-4 py-3">Statut</th>
-                <th className="px-4 py-3 text-right">Actions DSI</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Organisation" : "Organization"}</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Responsable" : "Contact"}</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Rôle" : "Role"}</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Zone" : "Region"}</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Habilitations Usines" : "Factory Auth"}</th>
+                <th className="px-4 py-3">{lang === "FR" ? "Statut" : "Status"}</th>
+                <th className="px-4 py-3 text-right">{lang === "FR" ? "Actions DSI" : "DSI Actions"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -236,7 +237,7 @@ export default function AdminControlTowerPage() {
                   </td>
                   <td className="px-4 py-3">
                     <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#1260EC] text-xs font-semibold">
-                      {actor.role}
+                      {roleDisplayNames[actor.role][lang]}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs font-medium">
