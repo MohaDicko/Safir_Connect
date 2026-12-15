@@ -104,8 +104,8 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Mettre NEXT_PUBLIC_REQUIRE_AUTH=true dans .env.local pour forcer la page /login
-const REQUIRE_AUTH = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
+// Par défaut true (exige /login sur Vercel), sauf si NEXT_PUBLIC_REQUIRE_AUTH="false"
+const REQUIRE_AUTH = process.env.NEXT_PUBLIC_REQUIRE_AUTH !== "false";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

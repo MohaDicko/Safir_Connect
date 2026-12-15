@@ -91,6 +91,14 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
     }
   }, [requireAuth, isAuthenticated, router]);
 
+  if (requireAuth && !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0A1F44] text-white text-sm font-semibold">
+        Redirection vers Safir Connect Login...
+      </div>
+    );
+  }
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
