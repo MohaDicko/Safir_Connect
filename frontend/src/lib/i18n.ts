@@ -49,7 +49,7 @@ export const translations = {
     passwordLabel: "Mot de passe",
     loginBtn: "Se connecter",
     loggingIn: "Connexion...",
-    ssoLabel: "SSO SAP Cloud Identity (IAS) — Disponible en Lot 2+",
+    ssoLabel: "Connexion SSO Entreprise (SAP IAS)",
     registerTitle: "Créer un compte Safir Connect",
     registerSubtitle: "Inscription Chargeur, Transporteur, Distributeur ou Usine",
     roleLabel: "Profil / Rôle",
@@ -60,7 +60,7 @@ export const translations = {
     currencyLabel: "Devise",
     createAccountBtn: "Créer mon compte",
     creatingAccount: "Création...",
-    quickDemoTitle: "Accès rapide Démo / Test",
+    quickDemoTitle: "Accès rapide par profil",
     // Shell
     searchPlaceholder: "Rechercher BC, BE, BCT, corridor...",
     searchModalTitle: "Recherche rapide globale",
@@ -113,7 +113,7 @@ export const translations = {
     statusAtFactory: "À l'usine (Passé guérite)",
     statusExited: "Sorti · BL émis",
     // Transport
-    transportSubtitle: "Place de Marché Fret Multi-Vectorielle — Autonome",
+    transportSubtitle: "Place de Marché Fret Multi-Vectorielle",
     publishFreightBtn: "Publier un besoin de fret",
     vectorLabel: "Vecteur",
     originLabel: "Départ",
@@ -153,7 +153,7 @@ export const translations = {
     passwordLabel: "Password",
     loginBtn: "Sign In",
     loggingIn: "Signing in...",
-    ssoLabel: "SAP Cloud Identity SSO (IAS) — Available in Phase 2+",
+    ssoLabel: "Enterprise SSO (SAP IAS)",
     registerTitle: "Create a Safir Connect Account",
     registerSubtitle: "Sign up as Shipper, Carrier, Distributor or Factory",
     roleLabel: "Role / Profile",
@@ -164,7 +164,7 @@ export const translations = {
     currencyLabel: "Currency",
     createAccountBtn: "Create my account",
     creatingAccount: "Creating...",
-    quickDemoTitle: "Quick Demo / Test Access",
+    quickDemoTitle: "Quick Profile Access",
     // Shell
     searchPlaceholder: "Search PO, Pickup, Waybill, corridor...",
     searchModalTitle: "Global Quick Search",
@@ -217,7 +217,7 @@ export const translations = {
     statusAtFactory: "At Factory (Gate passed)",
     statusExited: "Exited · DN issued",
     // Transport
-    transportSubtitle: "Multi-Vector Freight Marketplace — Autonomous",
+    transportSubtitle: "Multi-Vector Freight Marketplace",
     publishFreightBtn: "Publish Freight Request",
     vectorLabel: "Vector",
     originLabel: "Origin",

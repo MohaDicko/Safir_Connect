@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import safirLogo from "../../../logo safir.png";
-import { ArrowRight, Building, Lock, Mail, Moon, Phone, ShieldCheck, Sparkles, Sun, User } from "lucide-react";
+import { ArrowRight, Building, Globe, Lock, Mail, Moon, Phone, ShieldCheck, Sun, User } from "lucide-react";
 import { DEMO_USERS, useAuth } from "@/lib/auth-context";
 import { roleDisplayNames, translations } from "@/lib/i18n";
 import { SafirRole } from "@/lib/types";
@@ -134,16 +134,16 @@ export default function LoginPage() {
 
         <div className="space-y-5 max-w-md">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-[#F7931E]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Tandem Design System · Lot 1
+            <Globe className="h-3.5 w-3.5" />
+            Safir Consulting · Plateforme B2B
           </div>
           <h1 className="text-4xl font-extrabold leading-tight">
             Commander. Charger. Livrer.
           </h1>
           <p className="text-sm text-slate-200 leading-relaxed">
             Plateforme B2B unifiée reliant sites industriels, distributeurs, chargeurs et
-            transporteurs en Afrique de l&apos;Ouest et à l&apos;international. Architecture
-            autonome prête pour SAP BTP.
+            transporteurs en Afrique de l&apos;Ouest et à l&apos;international, nativement
+            intégrable à votre système d&apos;information SAP.
           </p>
         </div>
 

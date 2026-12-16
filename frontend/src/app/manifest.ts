@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Safir Connect — Commerce & Transport B2B",
     short_name: "Safir Connect",
     description:
-      "Plateforme B2B unifiée Safir Commerce & Safir Transport — Charte Tandem, SAP-ready",
+      "Plateforme B2B unifiée Safir Commerce & Safir Transport",
     start_url: "/login",
     display: "standalone",
     background_color: "#0A1F44",

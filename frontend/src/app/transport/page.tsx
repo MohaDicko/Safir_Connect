@@ -411,7 +411,7 @@ export default function TransportPage() {
                           }
                           className="px-2.5 py-1 rounded-md border border-[#1260EC] text-[#1260EC] font-semibold hover:bg-[#1260EC] hover:text-white transition whitespace-nowrap"
                         >
-                          {lang === "FR" ? "+ Simuler offre (Démo)" : "+ Simulate Quote (Demo)"}
+                          {lang === "FR" ? "+ Recevoir une offre" : "+ Receive Quote"}
                         </button>
                       </div>
                     )}

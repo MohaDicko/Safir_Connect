@@ -200,7 +200,7 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
               <span className="font-bold text-sm tracking-tight">
                 Safir <span className="text-[#F7931E]">Connect</span>
               </span>
-              <span className="text-[10px] text-slate-300">B2B · SAP-Ready</span>
+              <span className="text-[10px] text-slate-300">Commerce · Transport</span>
             </div>
           </div>
 
@@ -232,7 +232,7 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
         <div className="p-4 border-t border-white/10 space-y-2.5 bg-[#071735]">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F7931E]">
             <UserCheck className="h-3.5 w-3.5" />
-            <span>{lang === "FR" ? "Profil Actif (Démo)" : "Active Role (Demo)"}</span>
+            <span>{lang === "FR" ? "Changer de profil" : "Switch Profile"}</span>
           </div>
           <select
             value={user.role}

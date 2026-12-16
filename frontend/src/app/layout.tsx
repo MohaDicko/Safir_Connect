@@ -13,7 +13,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Safir Connect — Commerce & Transport B2B",
   description:
-    "Plateforme B2B unifiée Safir Commerce & Safir Transport — Charte Tandem, SAP-ready",
+    "Plateforme B2B unifiée Safir Commerce & Safir Transport — Orchestration industrielle et logistique",
 };
 
 export default function RootLayout({
