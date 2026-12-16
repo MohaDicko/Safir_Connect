@@ -777,11 +777,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       id: `po-${Date.now()}`,
       orderNumber: `BC-20261213-${Math.floor(1000 + Math.random() * 9000)}`,
       factoryName,
-      distributorName: "Bamako Négoce & Distribution",
+      distributorName: user.tenantName,
       productName,
       quantityTons,
       totalAmount: quantityTons * unitPrice,
-      currencyCode: "XOF",
+      currencyCode: user.currencyCode || "XOF",
       status: "SUBMITTED",
       createdAt: new Date().toISOString(),
     };
