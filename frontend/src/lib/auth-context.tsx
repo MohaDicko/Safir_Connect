@@ -168,7 +168,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ? Object.values(DEMO_USERS).find((u) => u.email.toLowerCase() === normalized)
       : undefined;
 
-    setUser(demoMatch ?? DEMO_USERS.DISTRIBUTOR);
+    if (demoMatch) {
+      setUser(demoMatch);
+      setIsAuthenticated(true);
+      return { ok: true };
+    }
+
+    // Vérifier aussi les comptes créés dynamiquement (inscriptions / Admin DSI)
+    if (typeof window !== "undefined" && normalized) {
+      try {
+        const saved = localStorage.getItem("safir_connect_actors_v1");
+        if (saved) {
+          const actors = JSON.parse(saved) as Array<{
+            id: string;
+            fullName: string;
+            email: string;
+            organizationName: string;
+            role: SafirRole;
+            countryCode: string;
+            currencyCode: string;
+            status: "ACTIVE" | "PENDING_KYC" | "SUSPENDED";
+          }>;
+          const registered = actors.find((a) => a.email.toLowerCase() === normalized);
+          if (registered) {
+            if (registered.status === "PENDING_KYC") {
+              return {
+                ok: false,
+                error: "Votre compte est en attente de validation par l'administrateur Safir (KYC).",
+              };
+            }
+            if (registered.status === "SUSPENDED") {
+              return { ok: false, error: "Ce compte a été suspendu par l'administrateur." };
+            }
+            setUser({
+              userId: registered.id,
+              email: registered.email,
+              fullName: registered.fullName,
+              role: registered.role,
+              tenantId: registered.id,
+              tenantName: registered.organizationName,
+              countryCode: registered.countryCode,
+              currencyCode: registered.currencyCode,
+            });
+            setIsAuthenticated(true);
+            return { ok: true };
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    setUser(DEMO_USERS.DISTRIBUTOR);
     setIsAuthenticated(true);
     return { ok: true };
   };

@@ -39,7 +39,9 @@ export default function CommercePage() {
     requestTransportFromPickup,
   } = useStore();
 
-  const currentDistActor = actors.find((a) => a.role === "DISTRIBUTOR");
+  const currentDistActor =
+    actors.find((a) => a.email.toLowerCase() === user.email.toLowerCase()) ??
+    actors.find((a) => a.role === "DISTRIBUTOR");
   const authorizedFactories = currentDistActor?.authorizedFactories ?? [
     "Cimenterie du Sahel",
     "Grands Moulins du Mali",

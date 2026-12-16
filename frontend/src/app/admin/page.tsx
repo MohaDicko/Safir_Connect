@@ -15,7 +15,7 @@ import { roleDisplayNames } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { SafirRole } from "@/lib/types";
 
-const FACTORIES = [
+const DEFAULT_FACTORIES = [
   "Cimenterie du Sahel",
   "Grands Moulins du Mali",
   "Dépôt Pétrolier Bamako",
@@ -24,6 +24,13 @@ const FACTORIES = [
 export default function AdminControlTowerPage() {
   const { user, lang } = useAuth();
   const { actors, createActor, updateActorStatus, toggleFactoryAuthorization } = useStore();
+
+  const allFactories = Array.from(
+    new Set([
+      ...DEFAULT_FACTORIES,
+      ...actors.filter((a) => a.role === "FACTORY_ADMIN").map((a) => a.organizationName),
+    ])
+  );
 
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -246,7 +253,7 @@ export default function AdminControlTowerPage() {
                   <td className="px-4 py-3">
                     {actor.role === "DISTRIBUTOR" ? (
                       <div className="flex flex-wrap gap-1">
-                        {FACTORIES.map((f) => {
+                        {allFactories.map((f) => {
                           const enabled = actor.authorizedFactories?.includes(f);
                           return (
                             <button
