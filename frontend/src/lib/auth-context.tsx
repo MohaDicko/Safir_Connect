@@ -125,6 +125,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
   const setRoleDemo = (role: SafirRole) => {
     setUser(DEMO_USERS[role]);
     setIsAuthenticated(true);
