@@ -91,14 +91,6 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
     }
   }, [requireAuth, isAuthenticated, router]);
 
-  if (requireAuth && !isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0A1F44] text-white text-sm font-semibold">
-        Redirection vers Safir Connect Login...
-      </div>
-    );
-  }
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -150,6 +142,14 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
       .filter((i) => i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q))
       .slice(0, 10);
   }, [searchQuery, purchaseOrders, pickupOrders, transportRequests, transportOrders]);
+
+  if (requireAuth && !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0A1F44] text-white text-sm font-semibold">
+        Redirection vers Safir Connect Login...
+      </div>
+    );
+  }
 
   const canSeeCommerce =
     user.role === "DISTRIBUTOR" || user.role === "FACTORY_ADMIN" || user.role === "DSI_ADMIN";

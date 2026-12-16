@@ -36,23 +36,6 @@ export default function TransportPage() {
     user.role === "CARRIER_FLEET_MANAGER" || user.role === "OWNER_DRIVER";
   const isFleetDriver = user.role === "FLEET_DRIVER";
 
-  if (user.role === "FACTORY_ADMIN") {
-    return (
-      <SafirShell>
-        <div className="max-w-lg mx-auto mt-16 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center space-y-2">
-          <h1 className="text-lg font-extrabold">
-            {lang === "FR" ? "Accès non autorisé à Safir Transport" : "Access restricted to Safir Transport"}
-          </h1>
-          <p className="text-xs text-slate-500">
-            {lang === "FR"
-              ? "Le profil Usine opère uniquement sur Safir Commerce."
-              : "Factory accounts operate exclusively on Safir Commerce."}
-          </p>
-        </div>
-      </SafirShell>
-    );
-  }
-
   const [activeTab, setActiveTab] = useState<TransportTab>(
     isFleetDriver ? "missions" : "marketplace"
   );
@@ -78,6 +61,23 @@ export default function TransportPage() {
 
   // Formulaire mise à jour mission
   const [locationInput, setLocationInput] = useState("À Ségou (Corridor RN1)");
+
+  if (user.role === "FACTORY_ADMIN") {
+    return (
+      <SafirShell>
+        <div className="max-w-lg mx-auto mt-16 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center space-y-2">
+          <h1 className="text-lg font-extrabold">
+            {lang === "FR" ? "Accès non autorisé à Safir Transport" : "Access restricted to Safir Transport"}
+          </h1>
+          <p className="text-xs text-slate-500">
+            {lang === "FR"
+              ? "Le profil Usine opère uniquement sur Safir Commerce."
+              : "Factory accounts operate exclusively on Safir Commerce."}
+          </p>
+        </div>
+      </SafirShell>
+    );
+  }
 
   const isShipperOrDist = user.role === "SHIPPER" || user.role === "DISTRIBUTOR";
 

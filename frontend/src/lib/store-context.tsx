@@ -635,7 +635,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         const parsed = JSON.parse(saved) as ManagedActor[];
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setActors(parsed);
+          queueMicrotask(() => setActors(parsed));
         }
       }
     } catch {
@@ -662,7 +662,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Synchronisation opportuniste avec Safir.Api dès qu'un JWT valide est présent
   useEffect(() => {
     if (!user.token || !canCallApi()) {
-      setApiConnected(false);
       return;
     }
 
