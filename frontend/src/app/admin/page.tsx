@@ -39,6 +39,7 @@ export default function AdminControlTowerPage() {
   const [role, setRole] = useState<SafirRole>("DISTRIBUTOR");
   const [countryCode, setCountryCode] = useState("ML");
   const [currencyCode, setCurrencyCode] = useState("XOF");
+  const [initialPassword, setInitialPassword] = useState("Safir@2026");
 
   if (user.role !== "DSI_ADMIN") {
     return (
@@ -67,10 +68,12 @@ export default function AdminControlTowerPage() {
       role,
       countryCode,
       currencyCode,
+      initialPassword,
     });
     setFullName("");
     setEmail("");
     setOrganizationName("");
+    setInitialPassword("Safir@2026");
     setShowForm(false);
   };
 
@@ -195,6 +198,21 @@ export default function AdminControlTowerPage() {
                   <option value="EUR">EUR</option>
                 </select>
               </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold mb-2">
+                  {lang === "FR"
+                    ? "Mot de passe initial (1re connexion — changement obligatoire)"
+                    : "Initial Password (1st login — must change on first sign-in)"}
+                </label>
+                <input
+                  type="text"
+                  value={initialPassword}
+                  onChange={(e) => setInitialPassword(e.target.value)}
+                  placeholder="Ex: Safir@2026"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-mono"
+                  required
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
@@ -241,6 +259,11 @@ export default function AdminControlTowerPage() {
                   <td className="px-4 py-3">
                     <div>{actor.fullName}</div>
                     <div className="text-[11px] text-slate-400">{actor.email}</div>
+                    {actor.mustChangePassword && (
+                      <div className="text-[10px] text-[#F7931E] font-semibold mt-0.5">
+                        {lang === "FR" ? "1re connexion : MP à modifier" : "1st login: password change required"}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#1260EC] text-xs font-semibold">

@@ -17,6 +17,8 @@ export interface ManagedActor {
   currencyCode: string;
   status: "ACTIVE" | "PENDING_KYC" | "SUSPENDED";
   authorizedFactories?: string[];
+  password?: string;
+  mustChangePassword?: boolean;
 }
 
 export interface UserSession {

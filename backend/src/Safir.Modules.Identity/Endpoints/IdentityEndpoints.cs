@@ -21,9 +21,11 @@ public static class IdentityEndpoints
         string OrganizationName,
         TenantType TenantType,
         string CountryCode = "ML",
-        string CurrencyCode = Money.DefaultCurrency);
+        string CurrencyCode = Money.DefaultCurrency,
+        bool MustChangePassword = false);
 
     public sealed record LoginRequest(string Email, string Password);
+    public sealed record ChangePasswordRequest(string NewPassword);
 
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app)
     {
@@ -49,7 +51,8 @@ public static class IdentityEndpoints
                 req.FullName,
                 req.PhoneNumber,
                 TokenService.HashPassword(req.Password),
-                req.Role);
+                req.Role,
+                req.MustChangePassword);
 
             db.Tenants.Add(tenant);
             db.Users.Add(user);
@@ -86,6 +89,7 @@ public static class IdentityEndpoints
                     user.Email,
                     user.FullName,
                     user.Role,
+                    user.MustChangePassword,
                     tenantId = user.Tenant.Id,
                     tenantName = user.Tenant.Name,
                     user.Tenant.CountryCode,
@@ -93,6 +97,27 @@ public static class IdentityEndpoints
                 }
             });
         });
+
+        group.MapPost("/change-password", async (
+            ChangePasswordRequest req,
+            ClaimsPrincipal principal,
+            IdentityDbContext db,
+            CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.NewPassword))
+                return Results.BadRequest(new { error = "Le nouveau mot de passe est requis." });
+
+            var sub = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+            if (!Guid.TryParse(sub, out var userId))
+                return Results.Unauthorized();
+
+            var user = await db.Users.FindAsync([userId], ct);
+            if (user is null) return Results.NotFound();
+
+            user.UpdatePassword(TokenService.HashPassword(req.NewPassword));
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { message = "Mot de passe mis à jour avec succès.", mustChangePassword = false });
+        }).RequireAuthorization();
 
         group.MapGet("/me", (ClaimsPrincipal principal) =>
         {

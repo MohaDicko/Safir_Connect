@@ -41,12 +41,15 @@ const QUICK_ROLES: { role: SafirRole; badgeFr: string; badgeEn: string }[] = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginWithCredentials, registerAccount, loginDemoRole, lang, darkMode, toggleLang, toggleDarkMode } = useAuth();
-  const { registerPendingActor } = useStore();
+  const { user, loginWithCredentials, registerAccount, loginDemoRole, completeFirstLogin, lang, darkMode, toggleLang, toggleDarkMode } = useAuth();
+  const { registerPendingActor, updateActorPassword } = useStore();
   const t = translations[lang];
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [registrationSuccess, setRegistrationSuccess] = useState<string | null>(null);
+  const [mustChangePwdFor, setMustChangePwdFor] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // Login state
   const [email, setEmail] = useState("diallo.distribution@bamako-negoce.ml");
@@ -79,10 +82,33 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result.ok) {
+      if (result.mustChangePassword) {
+        setMustChangePwdFor(email.trim().toLowerCase());
+        return;
+      }
       router.push("/");
     } else {
       setError(result.error ?? "Échec de connexion.");
     }
+  };
+
+  const handleFirstPasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!newPassword.trim()) {
+      setError(lang === "FR" ? "Veuillez saisir un nouveau mot de passe." : "Please enter a new password.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError(lang === "FR" ? "Les mots de passe ne correspondent pas." : "Passwords do not match.");
+      return;
+    }
+    if (mustChangePwdFor) {
+      updateActorPassword(mustChangePwdFor, newPassword);
+    }
+    completeFirstLogin();
+    setMustChangePwdFor(null);
+    router.push(getHomeRouteForRole(user.role));
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -113,6 +139,7 @@ export default function LoginPage() {
         role,
         countryCode: effectiveCountry,
         currencyCode,
+        password,
       });
       setRegistrationSuccess(fullName.trim() || organizationName.trim());
       setFullName("");
@@ -224,7 +251,66 @@ export default function LoginPage() {
             </button>
           </div>
 
-          {mode === "login" ? (
+          {mustChangePwdFor ? (
+            <form
+              onSubmit={handleFirstPasswordChange}
+              className="rounded-2xl border border-[#F7931E]/40 bg-[var(--card)] p-6 space-y-4 shadow-sm"
+            >
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[#F7931E]">
+                  {lang === "FR" ? "Sécurité · 1re connexion" : "Security · First Sign-In"}
+                </div>
+                <h2 className="text-xl font-extrabold mt-1">
+                  {lang === "FR" ? "Changement de mot de passe obligatoire" : "Password Change Required"}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-300 mt-1">
+                  {lang === "FR"
+                    ? "Votre compte a été créé par l'administrateur Safir. Définissez votre mot de passe personnel pour continuer."
+                    : "Your account was created by Safir Admin. Please set your personal password to continue."}
+                </p>
+              </div>
+
+              {error && (
+                <div className="text-xs font-medium text-red-600 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                  {error}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  {lang === "FR" ? "Nouveau mot de passe" : "New Password"}
+                </label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  {lang === "FR" ? "Confirmer le mot de passe" : "Confirm Password"}
+                </label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#F7931E] text-white font-semibold text-sm hover:bg-[#e08212] transition"
+              >
+                <span>{lang === "FR" ? "Valider et accéder à mon espace" : "Save & Enter Portal"}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+          ) : mode === "login" ? (
             <form
               onSubmit={handleLogin}
               className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 space-y-4 shadow-sm"

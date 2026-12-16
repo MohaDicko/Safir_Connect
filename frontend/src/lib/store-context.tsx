@@ -41,6 +41,7 @@ interface StoreContextValue {
     role: SafirRole;
     countryCode: string;
     currencyCode: string;
+    initialPassword: string;
   }) => void;
   registerPendingActor: (input: {
     fullName: string;
@@ -49,7 +50,9 @@ interface StoreContextValue {
     role: SafirRole;
     countryCode: string;
     currencyCode: string;
+    password?: string;
   }) => void;
+  updateActorPassword: (email: string, newPassword: string) => void;
   updateActorStatus: (actorId: string, status: ManagedActor["status"]) => void;
   toggleFactoryAuthorization: (actorId: string, factoryName: string) => void;
   createPurchaseOrder: (factoryName: string, productName: string, quantityTons: number, unitPrice: number) => void;
@@ -710,6 +713,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       status: "ACTIVE",
       authorizedFactories:
         input.role === "DISTRIBUTOR" ? ["Cimenterie du Sahel"] : undefined,
+      password: input.initialPassword,
+      mustChangePassword: true,
     };
     setActors((prev) => {
       const next = [newActor, ...prev];
@@ -718,7 +723,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     void callApiSafe("/api/identity/register", "POST", {
       ...input,
-      password: "SafirTempPassword2026!",
+      password: input.initialPassword,
+      mustChangePassword: true,
       phoneNumber: "+223 00 00 00 00",
       tenantType: input.role === "FACTORY_ADMIN" ? 1 : input.role === "DISTRIBUTOR" ? 2 : input.role === "SHIPPER" ? 3 : 4,
     });
@@ -736,9 +742,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       status: "PENDING_KYC",
       authorizedFactories:
         input.role === "DISTRIBUTOR" ? [] : undefined,
+      password: input.password,
+      mustChangePassword: false,
     };
     setActors((prev) => {
       const next = [newActor, ...prev];
+      persistActors(next);
+      return next;
+    });
+  };
+
+  const updateActorPassword = (email: string, newPassword: string) => {
+    const normalized = email.trim().toLowerCase();
+    setActors((prev) => {
+      const next = prev.map((a) =>
+        a.email.toLowerCase() === normalized
+          ? { ...a, password: newPassword, mustChangePassword: false }
+          : a
+      );
       persistActors(next);
       return next;
     });
@@ -1029,6 +1050,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         actors,
         createActor,
         registerPendingActor,
+        updateActorPassword,
         updateActorStatus,
         toggleFactoryAuthorization,
         createPurchaseOrder,

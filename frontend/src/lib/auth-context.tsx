@@ -94,9 +94,13 @@ interface AuthContextValue {
   lang: "FR" | "EN";
   darkMode: boolean;
   setRoleDemo: (role: SafirRole) => void;
-  loginWithCredentials: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  loginWithCredentials: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string; mustChangePassword?: boolean }>;
   registerAccount: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string }>;
   loginDemoRole: (role: SafirRole) => void;
+  completeFirstLogin: () => void;
   logout: () => void;
   toggleLang: () => void;
   toggleDarkMode: () => void;
@@ -141,6 +145,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAuthenticated(true);
   };
 
+  const completeFirstLogin = () => {
+    setIsAuthenticated(true);
+  };
+
   const loginWithCredentials = async (email: string, password: string) => {
     const normalized = email.trim().toLowerCase();
     if (canCallApi() && normalized && password) {
@@ -152,9 +160,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         if (res.ok) {
           const data = await res.json();
+          const mustChange = Boolean(data.user?.mustChangePassword);
           setUser({ ...data.user, token: data.accessToken });
-          setIsAuthenticated(true);
-          return { ok: true };
+          setIsAuthenticated(!mustChange);
+          return { ok: true, mustChangePassword: mustChange };
         }
         if (res.status === 401) {
           return { ok: false, error: "Identifiants incorrects." };
@@ -188,6 +197,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             countryCode: string;
             currencyCode: string;
             status: "ACTIVE" | "PENDING_KYC" | "SUSPENDED";
+            password?: string;
+            mustChangePassword?: boolean;
           }>;
           const registered = actors.find((a) => a.email.toLowerCase() === normalized);
           if (registered) {
@@ -200,6 +211,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (registered.status === "SUSPENDED") {
               return { ok: false, error: "Ce compte a été suspendu par l'administrateur." };
             }
+            if (registered.password && registered.password !== password) {
+              return { ok: false, error: "Mot de passe incorrect." };
+            }
             setUser({
               userId: registered.id,
               email: registered.email,
@@ -210,6 +224,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               countryCode: registered.countryCode,
               currencyCode: registered.currencyCode,
             });
+            if (registered.mustChangePassword) {
+              return { ok: true, mustChangePassword: true };
+            }
             setIsAuthenticated(true);
             return { ok: true };
           }
@@ -284,6 +301,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginWithCredentials,
         registerAccount,
         loginDemoRole,
+        completeFirstLogin,
         logout,
         toggleLang,
         toggleDarkMode,

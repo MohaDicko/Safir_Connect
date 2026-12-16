@@ -40,6 +40,7 @@ public sealed class AppUser : Entity
     public string PasswordHash { get; private set; } = string.Empty;
     public string Role { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
+    public bool MustChangePassword { get; private set; }
 
     public Tenant? Tenant { get; private set; }
 
@@ -51,7 +52,14 @@ public sealed class AppUser : Entity
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
-    public AppUser(Guid tenantId, string email, string fullName, string phoneNumber, string passwordHash, string role)
+    public void UpdatePassword(string newPasswordHash)
+    {
+        PasswordHash = newPasswordHash;
+        MustChangePassword = false;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public AppUser(Guid tenantId, string email, string fullName, string phoneNumber, string passwordHash, string role, bool mustChangePassword = false)
     {
         if (!SafirRoles.All.Contains(role))
             throw new ArgumentException($"Rôle invalide : {role}", nameof(role));
@@ -62,5 +70,6 @@ public sealed class AppUser : Entity
         PhoneNumber = phoneNumber.Trim();
         PasswordHash = passwordHash;
         Role = role.ToUpperInvariant();
+        MustChangePassword = mustChangePassword;
     }
 }
