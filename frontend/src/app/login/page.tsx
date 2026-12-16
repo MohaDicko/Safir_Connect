@@ -227,21 +227,25 @@ export default function LoginPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">Email professionnel</label>
+                <label className="block text-xs font-semibold mb-1.5">
+                  {t.emailLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                </label>
                 <div className="relative">
                   <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
-                    type="email"
+                    type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    placeholder={lang === "FR" ? "Email ou téléphone" : "Email or phone"}
                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1260EC]"
-                    required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">Mot de passe</label>
+                <label className="block text-xs font-semibold mb-1.5">
+                  {t.passwordLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                </label>
                 <div className="relative">
                   <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
@@ -249,7 +253,6 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1260EC]"
-                    required
                   />
                 </div>
               </div>
@@ -407,27 +410,28 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1">Email professionnel</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {t.emailLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nom@entreprise.com"
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"
-                  required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1">Mot de passe</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {t.passwordLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                </label>
                 <input
                   type="password"
-                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 caractères"
+                  placeholder="••••••••"
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"
-                  required
                 />
               </div>
 

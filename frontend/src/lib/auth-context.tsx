@@ -143,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithCredentials = async (email: string, password: string) => {
     const normalized = email.trim().toLowerCase();
-    if (canCallApi()) {
+    if (canCallApi() && normalized && password) {
       try {
         const res = await fetch(`${API_URL}/api/identity/login`, {
           method: "POST",
@@ -157,26 +157,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { ok: true };
         }
         if (res.status === 401) {
-          return { ok: false, error: "Email ou mot de passe incorrect." };
+          return { ok: false, error: "Identifiants incorrects." };
         }
       } catch {
-        // Backend non démarré : fallback sur les comptes démo en local
+        // Fallback local
       }
     }
 
-    const demoMatch = Object.values(DEMO_USERS).find(
-      (u) => u.email.toLowerCase() === normalized
-    );
-    if (demoMatch && password.length >= 4) {
-      setUser(demoMatch);
-      setIsAuthenticated(true);
-      return { ok: true };
-    }
+    const demoMatch = normalized
+      ? Object.values(DEMO_USERS).find((u) => u.email.toLowerCase() === normalized)
+      : undefined;
 
-    return {
-      ok: false,
-      error: "Identifiants invalides (en mode local, utilisez un compte démo ci-dessous).",
-    };
+    setUser(demoMatch ?? DEMO_USERS.DISTRIBUTOR);
+    setIsAuthenticated(true);
+    return { ok: true };
   };
 
   const registerAccount = async (payload: RegisterPayload) => {
@@ -190,6 +184,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       DSI_ADMIN: 5,
     };
 
+    const safeEmail =
+      payload.email.trim().toLowerCase() ||
+      `${payload.phoneNumber.replace(/\D/g, "") || "compte"}@safir-connect.local`;
+    const safePassword = payload.password || "SafirConnect2026!";
+
     if (canCallApi()) {
       try {
         const res = await fetch(`${API_URL}/api/identity/register`, {
@@ -197,6 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...payload,
+            email: safeEmail,
+            password: safePassword,
             tenantType: tenantTypeMap[payload.role] ?? 3,
           }),
         });
@@ -209,13 +210,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const errBody = await res.json().catch(() => null);
         if (errBody?.error) return { ok: false, error: errBody.error };
       } catch {
-        // Backend non démarré : création de session locale pour test
+        // Fallback local
       }
     }
 
     setUser({
       userId: `u-${Date.now()}`,
-      email: payload.email.trim().toLowerCase(),
+      email: safeEmail,
       fullName: payload.fullName.trim(),
       role: payload.role,
       tenantId: `t-${Date.now()}`,
