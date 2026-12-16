@@ -42,6 +42,14 @@ interface StoreContextValue {
     countryCode: string;
     currencyCode: string;
   }) => void;
+  registerPendingActor: (input: {
+    fullName: string;
+    email: string;
+    organizationName: string;
+    role: SafirRole;
+    countryCode: string;
+    currencyCode: string;
+  }) => void;
   updateActorStatus: (actorId: string, status: ManagedActor["status"]) => void;
   toggleFactoryAuthorization: (actorId: string, factoryName: string) => void;
   createPurchaseOrder: (factoryName: string, productName: string, quantityTons: number, unitPrice: number) => void;
@@ -526,9 +534,33 @@ const INITIAL_ACTORS: ManagedActor[] = [
   },
 ];
 
+const ACTORS_STORAGE_KEY = "safir_connect_actors_v1";
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [actors, setActors] = useState<ManagedActor[]>(INITIAL_ACTORS);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(ACTORS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ManagedActor[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setActors(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const persistActors = (next: ManagedActor[]) => {
+    try {
+      localStorage.setItem(ACTORS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(INITIAL_POS);
   const [pickupOrders, setPickupOrders] = useState<PickupOrder[]>(INITIAL_PICKUPS);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>(INITIAL_BL);
@@ -593,7 +625,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       authorizedFactories:
         input.role === "DISTRIBUTOR" ? ["Cimenterie du Sahel"] : undefined,
     };
-    setActors((prev) => [newActor, ...prev]);
+    setActors((prev) => {
+      const next = [newActor, ...prev];
+      persistActors(next);
+      return next;
+    });
     void callApiSafe("/api/identity/register", "POST", {
       ...input,
       password: "SafirTempPassword2026!",
@@ -602,21 +638,47 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const registerPendingActor: StoreContextValue["registerPendingActor"] = (input) => {
+    const newActor: ManagedActor = {
+      id: `act-${Date.now()}`,
+      fullName: input.fullName.trim(),
+      email: input.email.trim().toLowerCase(),
+      organizationName: input.organizationName.trim(),
+      role: input.role,
+      countryCode: input.countryCode.toUpperCase(),
+      currencyCode: input.currencyCode.toUpperCase(),
+      status: "PENDING_KYC",
+      authorizedFactories:
+        input.role === "DISTRIBUTOR" ? [] : undefined,
+    };
+    setActors((prev) => {
+      const next = [newActor, ...prev];
+      persistActors(next);
+      return next;
+    });
+  };
+
   const updateActorStatus = (actorId: string, status: ManagedActor["status"]) => {
-    setActors((prev) => prev.map((a) => (a.id === actorId ? { ...a, status } : a)));
+    setActors((prev) => {
+      const next = prev.map((a) => (a.id === actorId ? { ...a, status } : a));
+      persistActors(next);
+      return next;
+    });
   };
 
   const toggleFactoryAuthorization = (actorId: string, factoryName: string) => {
-    setActors((prev) =>
-      prev.map((a) => {
+    setActors((prev) => {
+      const next = prev.map((a) => {
         if (a.id !== actorId) return a;
         const current = a.authorizedFactories ?? [];
         const updated = current.includes(factoryName)
           ? current.filter((f) => f !== factoryName)
           : [...current, factoryName];
         return { ...a, authorizedFactories: updated };
-      })
-    );
+      });
+      persistActors(next);
+      return next;
+    });
   };
 
   const createPurchaseOrder = (
@@ -880,6 +942,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         transportOrders,
         actors,
         createActor,
+        registerPendingActor,
         updateActorStatus,
         toggleFactoryAuthorization,
         createPurchaseOrder,

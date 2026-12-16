@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import safirLogo from "../../../logo safir.png";
-import { ArrowRight, Building, Globe, Lock, Mail, Moon, Phone, ShieldCheck, Sun, User } from "lucide-react";
+import { ArrowRight, Building, CheckCircle2, Globe, Lock, Mail, Moon, Phone, ShieldCheck, Sun, User } from "lucide-react";
 import { DEMO_USERS, useAuth } from "@/lib/auth-context";
 import { roleDisplayNames, translations } from "@/lib/i18n";
+import { useStore } from "@/lib/store-context";
 import { SafirRole } from "@/lib/types";
 
 const COUNTRIES: { code: string; name: string; defaultCurrency: string }[] = [
@@ -41,9 +42,11 @@ const QUICK_ROLES: { role: SafirRole; badgeFr: string; badgeEn: string }[] = [
 export default function LoginPage() {
   const router = useRouter();
   const { loginWithCredentials, registerAccount, loginDemoRole, lang, darkMode, toggleLang, toggleDarkMode } = useAuth();
+  const { registerPendingActor } = useStore();
   const t = translations[lang];
 
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [registrationSuccess, setRegistrationSuccess] = useState<string | null>(null);
 
   // Login state
   const [email, setEmail] = useState("diallo.distribution@bamako-negoce.ml");
@@ -103,7 +106,20 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result.ok) {
-      router.push(getHomeRouteForRole(role));
+      registerPendingActor({
+        fullName,
+        email,
+        organizationName,
+        role,
+        countryCode: effectiveCountry,
+        currencyCode,
+      });
+      setRegistrationSuccess(fullName.trim() || organizationName.trim());
+      setFullName("");
+      setOrganizationName("");
+      setPhoneNumber("");
+      setEmail("");
+      setPassword("");
     } else {
       setError(result.error ?? "Impossible de créer le compte.");
     }
@@ -276,6 +292,30 @@ export default function LoginPage() {
                 {t.ssoLabel}
               </button>
             </form>
+          ) : registrationSuccess ? (
+            <div className="rounded-2xl border border-emerald-500/30 bg-[var(--card)] p-6 space-y-4 shadow-sm text-center">
+              <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-extrabold">
+                  {lang === "FR" ? "Demande d'inscription enregistrée" : "Registration Request Submitted"}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {lang === "FR"
+                    ? `Merci ${registrationSuccess}. Votre demande est en attente de validation par l'administrateur Safir (DSI). Vous pourrez vous connecter dès son approbation.`
+                    : `Thank you ${registrationSuccess}. Your account request is pending approval by the Safir administrator (DSI). You will be able to sign in once approved.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setRegistrationSuccess(null);
+                  setMode("login");
+                }}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#1260EC] text-white font-semibold text-sm hover:bg-[#0e4ec2] transition"
+              >
+                {lang === "FR" ? "Retour à la connexion" : "Back to Sign In"}
+              </button>
+            </div>
           ) : (
             <form
               onSubmit={handleRegister}

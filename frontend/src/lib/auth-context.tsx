@@ -202,9 +202,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         if (res.ok) {
-          const data = await res.json();
-          setUser({ ...data.user, token: data.accessToken });
-          setIsAuthenticated(true);
           return { ok: true };
         }
         const errBody = await res.json().catch(() => null);
@@ -214,17 +211,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    setUser({
-      userId: `u-${Date.now()}`,
-      email: safeEmail,
-      fullName: payload.fullName.trim(),
-      role: payload.role,
-      tenantId: `t-${Date.now()}`,
-      tenantName: payload.organizationName.trim(),
-      countryCode: payload.countryCode.toUpperCase(),
-      currencyCode: payload.currencyCode.toUpperCase(),
-    });
-    setIsAuthenticated(true);
     return { ok: true };
   };
 
