@@ -79,8 +79,22 @@ export default function TransportPage() {
   // Formulaire mise à jour mission
   const [locationInput, setLocationInput] = useState("À Ségou (Corridor RN1)");
 
+  const isShipperOrDist = user.role === "SHIPPER" || user.role === "DISTRIBUTOR";
+
+  const visibleRequests = isShipperOrDist
+    ? transportRequests.filter((r) => r.shipperName === user.tenantName)
+    : isCarrier
+    ? transportRequests.filter((r) => r.status === "Published")
+    : transportRequests;
+
+  const visibleOrders = isShipperOrDist
+    ? transportOrders.filter((o) => o.shipperName === user.tenantName)
+    : isCarrier || isFleetDriver
+    ? transportOrders.filter((o) => o.carrierName === user.tenantName)
+    : transportOrders;
+
   const activeRequest =
-    transportRequests.find((r) => r.id === selectedRequestId) ?? transportRequests[0];
+    visibleRequests.find((r) => r.id === selectedRequestId) ?? visibleRequests[0];
 
   const requestQuotations = quotations
     .filter((q) => q.transportRequestId === activeRequest?.id)
@@ -252,7 +266,7 @@ export default function TransportPage() {
               }`}
             >
               <Award className="h-3.5 w-3.5" />
-              {t.tabMarketplace} ({transportRequests.length})
+              {t.tabMarketplace} ({visibleRequests.length})
             </button>
           )}
           <button
@@ -264,7 +278,7 @@ export default function TransportPage() {
             }`}
           >
             <Waypoints className="h-3.5 w-3.5" />
-            {t.tabMissions} ({transportOrders.length})
+            {t.tabMissions} ({visibleOrders.length})
           </button>
         </div>
 
@@ -276,7 +290,7 @@ export default function TransportPage() {
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
                 {t.publishedRequestsTitle}
               </h2>
-              {transportRequests.map((tr) => {
+              {visibleRequests.map((tr) => {
                 const selected = tr.id === activeRequest?.id;
                 return (
                   <button
@@ -501,7 +515,7 @@ export default function TransportPage() {
             )}
 
             <div className="grid grid-cols-1 gap-4">
-              {transportOrders.map((order) => (
+              {visibleOrders.map((order) => (
                 <div
                   key={order.id}
                   className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm"
