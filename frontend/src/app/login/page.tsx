@@ -228,23 +228,24 @@ export default function LoginPage() {
 
               <div>
                 <label className="block text-xs font-semibold mb-1.5">
-                  {t.emailLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                  {t.emailLabel}
                 </label>
                 <div className="relative">
                   <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
-                    type="text"
+                    type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={lang === "FR" ? "Email ou téléphone" : "Email or phone"}
+                    placeholder="mohamed.dicko@safirconsulting.net"
                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1260EC]"
+                    required
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold mb-1.5">
-                  {t.passwordLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
+                  {t.passwordLabel}
                 </label>
                 <div className="relative">
                   <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
@@ -253,6 +254,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1260EC]"
+                    required
                   />
                 </div>
               </div>
@@ -410,28 +412,26 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1">
-                  {t.emailLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
-                </label>
+                <label className="block text-xs font-semibold mb-1">{t.emailLabel}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nom@entreprise.com"
+                  placeholder="mohamed.dicko@safirconsulting.net"
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"
+                  required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1">
-                  {t.passwordLabel} <span className="text-slate-400 font-normal">({lang === "FR" ? "optionnel" : "optional"})</span>
-                </label>
+                <label className="block text-xs font-semibold mb-1">{t.passwordLabel}</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"
+                  required
                 />
               </div>
 
