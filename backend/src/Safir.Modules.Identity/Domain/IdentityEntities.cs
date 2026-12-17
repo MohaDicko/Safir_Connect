@@ -12,22 +12,44 @@ public enum TenantType
     PlatformAdmin = 5
 }
 
+public enum FactoryIntegrationMode
+{
+    PORTAL = 1,
+    FILE_EXPORT = 2,
+    API_SAP_BTP = 3
+}
+
 public sealed class Tenant : Entity
 {
     public string Name { get; private set; } = string.Empty;
     public TenantType Type { get; private set; }
     public string CountryCode { get; private set; } = "ML";
     public string DefaultCurrencyCode { get; private set; } = Money.DefaultCurrency;
+    public FactoryIntegrationMode? IntegrationMode { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     private Tenant() { }
 
-    public Tenant(string name, TenantType type, string countryCode = "ML", string defaultCurrencyCode = Money.DefaultCurrency)
+    public Tenant(
+        string name,
+        TenantType type,
+        string countryCode = "ML",
+        string defaultCurrencyCode = Money.DefaultCurrency,
+        FactoryIntegrationMode? integrationMode = null)
     {
         Name = name;
         Type = type;
         CountryCode = countryCode.ToUpperInvariant();
         DefaultCurrencyCode = defaultCurrencyCode.ToUpperInvariant();
+        IntegrationMode = type == TenantType.Factory ? (integrationMode ?? FactoryIntegrationMode.PORTAL) : null;
+    }
+
+    public void SetIntegrationMode(FactoryIntegrationMode mode)
+    {
+        if (Type != TenantType.Factory)
+            throw new InvalidOperationException("Seules les usines disposent d'un mode d'intégration.");
+        IntegrationMode = mode;
+        UpdatedAtUtc = DateTime.UtcNow;
     }
 }
 

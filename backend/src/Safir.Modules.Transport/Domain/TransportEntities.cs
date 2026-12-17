@@ -119,6 +119,7 @@ public sealed class TransportRequest : Entity
     public string DestinationCity { get; private set; } = string.Empty;
 
     public decimal WeightTons { get; private set; }
+    public decimal RemainingWeightTons { get; private set; }
     public string CargoDescription { get; private set; } = string.Empty;
     public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
     public TransportRequestStatus Status { get; private set; } = TransportRequestStatus.Published;
@@ -153,6 +154,7 @@ public sealed class TransportRequest : Entity
         DestinationCountryCode = destinationCountryCode.ToUpperInvariant();
         DestinationCity = destinationCity;
         WeightTons = weightTons;
+        RemainingWeightTons = weightTons;
         CargoDescription = cargoDescription;
         CurrencyCode = currencyCode.ToUpperInvariant();
         SourceReferenceId = sourceReferenceId;
@@ -161,8 +163,21 @@ public sealed class TransportRequest : Entity
 
     public void MarkAwarded()
     {
+        RemainingWeightTons = 0;
         Status = TransportRequestStatus.Awarded;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public decimal AllocateTonnage(decimal tons)
+    {
+        var allocated = Math.Min(Math.Max(0m, tons), RemainingWeightTons);
+        RemainingWeightTons = Math.Max(0m, RemainingWeightTons - allocated);
+        if (RemainingWeightTons <= 0m)
+        {
+            Status = TransportRequestStatus.Awarded;
+        }
+        UpdatedAtUtc = DateTime.UtcNow;
+        return allocated;
     }
 }
 
@@ -245,6 +260,7 @@ public sealed class TransportOrder : Entity
     public Guid ShipperId { get; private set; }
     public Guid CarrierId { get; private set; }
     public Guid? VehicleId { get; private set; }
+    public decimal AssignedWeightTons { get; private set; }
     public decimal AgreedPrice { get; private set; }
     public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
     public MissionStatus MissionStatus { get; private set; } = MissionStatus.Assigned;
@@ -260,7 +276,8 @@ public sealed class TransportOrder : Entity
         Guid carrierId,
         Guid? vehicleId,
         decimal agreedPrice,
-        string currencyCode)
+        string currencyCode,
+        decimal assignedWeightTons = 0m)
     {
         TransportOrderNumber = transportOrderNumber;
         TransportRequestId = transportRequestId;
@@ -270,6 +287,7 @@ public sealed class TransportOrder : Entity
         VehicleId = vehicleId;
         AgreedPrice = agreedPrice;
         CurrencyCode = currencyCode.ToUpperInvariant();
+        AssignedWeightTons = assignedWeightTons;
     }
 
     public void UpdateMissionProgress(MissionStatus status, string? locationLabel)
@@ -299,5 +317,82 @@ public sealed class MissionEvent : Entity
         Latitude = latitude;
         Longitude = longitude;
         Notes = notes;
+    }
+}
+
+/// <summary>
+/// Facture émise par un Transporteur / Armateur au Donneur d'Ordre (Phase 2).
+/// </summary>
+public sealed class TransportInvoice : Entity
+{
+    public string InvoiceNumber { get; private set; } = string.Empty;
+    public Guid TransportOrderId { get; private set; }
+    public string TransportOrderNumber { get; private set; } = string.Empty;
+    public Guid ShipperId { get; private set; }
+    public Guid CarrierId { get; private set; }
+    public decimal Amount { get; private set; }
+    public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
+    public string Status { get; private set; } = "ISSUED";
+    public DateTime IssuedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    private TransportInvoice() { }
+
+    public TransportInvoice(
+        string invoiceNumber,
+        Guid transportOrderId,
+        string transportOrderNumber,
+        Guid shipperId,
+        Guid carrierId,
+        decimal amount,
+        string currencyCode)
+    {
+        InvoiceNumber = invoiceNumber;
+        TransportOrderId = transportOrderId;
+        TransportOrderNumber = transportOrderNumber;
+        ShipperId = shipperId;
+        CarrierId = carrierId;
+        Amount = amount;
+        CurrencyCode = currencyCode.ToUpperInvariant();
+    }
+
+    public void MarkPaid()
+    {
+        Status = "PAID";
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>
+/// Paiement / Avance versé au Transporteur sur un Bon de Commande Transport (Phase 2).
+/// </summary>
+public sealed class TransportPayment : Entity
+{
+    public string PaymentNumber { get; private set; } = string.Empty;
+    public Guid TransportOrderId { get; private set; }
+    public string TransportOrderNumber { get; private set; } = string.Empty;
+    public Guid CarrierId { get; private set; }
+    public string PaymentType { get; private set; } = "ADVANCE_40";
+    public decimal Amount { get; private set; }
+    public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
+    public DateTime PaidAtUtc { get; private set; } = DateTime.UtcNow;
+
+    private TransportPayment() { }
+
+    public TransportPayment(
+        string paymentNumber,
+        Guid transportOrderId,
+        string transportOrderNumber,
+        Guid carrierId,
+        string paymentType,
+        decimal amount,
+        string currencyCode)
+    {
+        PaymentNumber = paymentNumber;
+        TransportOrderId = transportOrderId;
+        TransportOrderNumber = transportOrderNumber;
+        CarrierId = carrierId;
+        PaymentType = paymentType.ToUpperInvariant();
+        Amount = amount;
+        CurrencyCode = currencyCode.ToUpperInvariant();
     }
 }

@@ -12,6 +12,8 @@ public sealed class TransportDbContext(DbContextOptions<TransportDbContext> opti
     public DbSet<Quotation> Quotations => Set<Quotation>();
     public DbSet<TransportOrder> TransportOrders => Set<TransportOrder>();
     public DbSet<MissionEvent> MissionEvents => Set<MissionEvent>();
+    public DbSet<TransportInvoice> TransportInvoices => Set<TransportInvoice>();
+    public DbSet<TransportPayment> TransportPayments => Set<TransportPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +51,7 @@ public sealed class TransportDbContext(DbContextOptions<TransportDbContext> opti
             b.HasIndex(x => x.RequestNumber).IsUnique();
             b.Property(x => x.RequestNumber).HasMaxLength(60).IsRequired();
             b.Property(x => x.WeightTons).HasPrecision(18, 3);
+            b.Property(x => x.RemainingWeightTons).HasPrecision(18, 3);
             b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         });
 
@@ -69,6 +72,7 @@ public sealed class TransportDbContext(DbContextOptions<TransportDbContext> opti
             b.HasIndex(x => x.TransportOrderNumber).IsUnique();
             b.Property(x => x.TransportOrderNumber).HasMaxLength(60).IsRequired();
             b.Property(x => x.AgreedPrice).HasPrecision(18, 2);
+            b.Property(x => x.AssignedWeightTons).HasPrecision(18, 3);
             b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         });
 
@@ -76,6 +80,26 @@ public sealed class TransportDbContext(DbContextOptions<TransportDbContext> opti
         {
             b.ToTable("mission_events");
             b.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<TransportInvoice>(b =>
+        {
+            b.ToTable("transport_invoices");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => x.InvoiceNumber).IsUnique();
+            b.Property(x => x.InvoiceNumber).HasMaxLength(60).IsRequired();
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        });
+
+        modelBuilder.Entity<TransportPayment>(b =>
+        {
+            b.ToTable("transport_payments");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => x.PaymentNumber).IsUnique();
+            b.Property(x => x.PaymentNumber).HasMaxLength(60).IsRequired();
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         });
     }
 }

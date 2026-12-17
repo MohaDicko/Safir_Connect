@@ -46,6 +46,17 @@ public static class TransportEndpoints
         double? Longitude,
         string? Notes);
 
+    public sealed record CreateTransportInvoiceDto(
+        Guid TransportOrderId,
+        decimal Amount,
+        string CurrencyCode = Money.DefaultCurrency);
+
+    public sealed record CreateTransportPaymentDto(
+        Guid TransportOrderId,
+        string PaymentType,
+        decimal Amount,
+        string CurrencyCode = Money.DefaultCurrency);
+
     public static IEndpointRouteBuilder MapTransportEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/transport").WithTags("Safir Transport (Lot 1)");
@@ -201,13 +212,17 @@ public static class TransportEndpoints
             var selected = quotations.FirstOrDefault(q => q.Id == quotationId);
             if (selected is null) return Results.NotFound(new { error = "Quotation introuvable." });
 
-            foreach (var q in quotations)
-            {
-                if (q.Id == quotationId) q.Select();
-                else q.Reject();
-            }
+            var requestedTons = selected.ProposedQuantityTons > 0m ? selected.ProposedQuantityTons : request.RemainingWeightTons;
+            var allocatedTons = request.AllocateTonnage(requestedTons);
 
-            request.MarkAwarded();
+            selected.Select();
+            if (request.RemainingWeightTons <= 0m)
+            {
+                foreach (var q in quotations.Where(q => q.Id != quotationId && q.Status == QuotationStatus.Submitted))
+                {
+                    q.Reject();
+                }
+            }
 
             var orderNumber = $"BCT-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
             var transportOrder = new TransportOrder(
@@ -218,12 +233,19 @@ public static class TransportEndpoints
                 selected.CarrierId,
                 selected.ProposedVehicleId,
                 selected.ProposedPrice,
-                selected.CurrencyCode);
+                selected.CurrencyCode,
+                allocatedTons);
 
             db.TransportOrders.Add(transportOrder);
             await db.SaveChangesAsync(ct);
 
-            return Results.Ok(new { message = "Offre retenue et Bon de Commande Transport généré.", transportOrder });
+            return Results.Ok(new
+            {
+                message = "Offre retenue et Bon de Commande Transport généré.",
+                allocatedTons,
+                remainingWeightTons = request.RemainingWeightTons,
+                transportOrder
+            });
         }).RequireAuthorization();
 
         // --- Suivi des Missions en Temps Réel ---
@@ -264,6 +286,76 @@ public static class TransportEndpoints
                 .OrderBy(e => e.CreatedAtUtc)
                 .ToListAsync(ct);
             return Results.Ok(events);
+        }).RequireAuthorization();
+
+        // --- Factures & Paiements Transporteur (Phase 2) ---
+        group.MapGet("/invoices", async (Guid? carrierId, Guid? shipperId, TransportDbContext db, CancellationToken ct) =>
+        {
+            var query = db.TransportInvoices.AsQueryable();
+            if (carrierId.HasValue) query = query.Where(x => x.CarrierId == carrierId.Value);
+            if (shipperId.HasValue) query = query.Where(x => x.ShipperId == shipperId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.IssuedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/invoices", async (CreateTransportInvoiceDto req, TransportDbContext db, CancellationToken ct) =>
+        {
+            var order = await db.TransportOrders.FindAsync([req.TransportOrderId], ct);
+            if (order is null) return Results.NotFound(new { error = "Bon de Commande Transport introuvable." });
+
+            var invoiceNumber = $"FT-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            var invoice = new TransportInvoice(
+                invoiceNumber,
+                order.Id,
+                order.TransportOrderNumber,
+                order.ShipperId,
+                order.CarrierId,
+                req.Amount > 0 ? req.Amount : order.AgreedPrice,
+                string.IsNullOrWhiteSpace(req.CurrencyCode) ? order.CurrencyCode : req.CurrencyCode);
+
+            db.TransportInvoices.Add(invoice);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/transport/invoices/{invoice.Id}", invoice);
+        }).RequireAuthorization();
+
+        group.MapPost("/invoices/{id:guid}/pay", async (Guid id, TransportDbContext db, CancellationToken ct) =>
+        {
+            var invoice = await db.TransportInvoices.FindAsync([id], ct);
+            if (invoice is null) return Results.NotFound();
+
+            invoice.MarkPaid();
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(invoice);
+        }).RequireAuthorization();
+
+        group.MapGet("/payments", async (Guid? carrierId, Guid? transportOrderId, TransportDbContext db, CancellationToken ct) =>
+        {
+            var query = db.TransportPayments.AsQueryable();
+            if (carrierId.HasValue) query = query.Where(x => x.CarrierId == carrierId.Value);
+            if (transportOrderId.HasValue) query = query.Where(x => x.TransportOrderId == transportOrderId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.PaidAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/payments", async (CreateTransportPaymentDto req, TransportDbContext db, CancellationToken ct) =>
+        {
+            if (req.Amount <= 0)
+                return Results.BadRequest(new { error = "Le montant doit être positif." });
+
+            var order = await db.TransportOrders.FindAsync([req.TransportOrderId], ct);
+            if (order is null) return Results.NotFound(new { error = "Bon de Commande Transport introuvable." });
+
+            var paymentNumber = $"AVF-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            var payment = new TransportPayment(
+                paymentNumber,
+                order.Id,
+                order.TransportOrderNumber,
+                order.CarrierId,
+                req.PaymentType,
+                req.Amount,
+                string.IsNullOrWhiteSpace(req.CurrencyCode) ? order.CurrencyCode : req.CurrencyCode);
+
+            db.TransportPayments.Add(payment);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/transport/payments/{payment.Id}", payment);
         }).RequireAuthorization();
 
         return app;

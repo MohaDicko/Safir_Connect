@@ -215,6 +215,9 @@ public static class CommerceEndpoints
 
         group.MapPost("/payments", async (CreatePaymentRequest req, CommerceDbContext db, CancellationToken ct) =>
         {
+            if (req.Amount <= 0)
+                return Results.BadRequest(new { error = "Le montant du paiement doit être positif." });
+
             var paymentNumber = $"PAY-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
             var payment = new DistributorPayment(
                 paymentNumber,
@@ -242,6 +245,9 @@ public static class CommerceEndpoints
 
         group.MapPost("/rebates", async (CreateRebateRequest req, CommerceDbContext db, CancellationToken ct) =>
         {
+            if (req.Amount <= 0)
+                return Results.BadRequest(new { error = "Le montant de l'avoir doit être positif." });
+
             var rebateNumber = $"AVO-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
             var rebate = new CreditNoteRebate(
                 rebateNumber,
@@ -255,6 +261,55 @@ public static class CommerceEndpoints
             db.Rebates.Add(rebate);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/commerce/rebates/{rebate.Id}", rebate);
+        }).RequireAuthorization();
+
+        // --- Situation / Solde par Distributeur (Phase 2) ---
+        group.MapGet("/balances", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var invoicesQuery = db.Invoices.AsQueryable();
+            var paymentsQuery = db.Payments.AsQueryable();
+            var rebatesQuery = db.Rebates.AsQueryable();
+
+            if (distributorId.HasValue)
+            {
+                invoicesQuery = invoicesQuery.Where(x => x.DistributorId == distributorId.Value);
+                paymentsQuery = paymentsQuery.Where(x => x.DistributorId == distributorId.Value);
+                rebatesQuery = rebatesQuery.Where(x => x.DistributorId == distributorId.Value);
+            }
+            if (factoryId.HasValue)
+            {
+                invoicesQuery = invoicesQuery.Where(x => x.FactoryId == factoryId.Value);
+                paymentsQuery = paymentsQuery.Where(x => x.FactoryId == factoryId.Value);
+                rebatesQuery = rebatesQuery.Where(x => x.FactoryId == factoryId.Value);
+            }
+
+            var invoices = await invoicesQuery.ToListAsync(ct);
+            var payments = await paymentsQuery.ToListAsync(ct);
+            var rebates = await rebatesQuery.ToListAsync(ct);
+
+            var keys = invoices.Select(x => (x.FactoryId, x.DistributorId))
+                .Concat(payments.Select(x => (x.FactoryId, x.DistributorId)))
+                .Concat(rebates.Select(x => (x.FactoryId, x.DistributorId)))
+                .Distinct();
+
+            var balances = keys.Select(k =>
+            {
+                var billed = invoices.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
+                var paid = payments.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
+                var rebated = rebates.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
+                return new
+                {
+                    k.FactoryId,
+                    k.DistributorId,
+                    TotalBilled = billed,
+                    TotalPaid = paid,
+                    TotalRebates = rebated,
+                    NetBalance = Math.Max(0m, billed - paid - rebated),
+                    CurrencyCode = invoices.FirstOrDefault(x => x.FactoryId == k.FactoryId)?.CurrencyCode ?? Money.DefaultCurrency
+                };
+            }).ToList();
+
+            return Results.Ok(balances);
         }).RequireAuthorization();
 
         return app;

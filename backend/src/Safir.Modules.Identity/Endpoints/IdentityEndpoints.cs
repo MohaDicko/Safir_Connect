@@ -26,7 +26,13 @@ public static class IdentityEndpoints
 
     public sealed record LoginRequest(string Email, string Password);
     public sealed record ChangePasswordRequest(string NewPassword);
-    public sealed record CreateTenantRequest(string Name, TenantType Type, string CountryCode = "ML", string CurrencyCode = Money.DefaultCurrency);
+    public sealed record CreateTenantRequest(
+        string Name,
+        TenantType Type,
+        string CountryCode = "ML",
+        string CurrencyCode = Money.DefaultCurrency,
+        FactoryIntegrationMode? IntegrationMode = null);
+    public sealed record UpdateIntegrationModeRequest(FactoryIntegrationMode IntegrationMode);
     public sealed record CreateTenantUserRequest(string Email, string Password, string FullName, string PhoneNumber, string Role, bool MustChangePassword = true);
 
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app)
@@ -145,7 +151,7 @@ public static class IdentityEndpoints
 
             var tenants = await db.Tenants
                 .OrderBy(t => t.Name)
-                .Select(t => new { t.Id, t.Name, t.Type, t.CountryCode, t.DefaultCurrencyCode, t.IsActive })
+                .Select(t => new { t.Id, t.Name, t.Type, t.CountryCode, t.DefaultCurrencyCode, t.IntegrationMode, t.IsActive })
                 .ToListAsync(ct);
 
             return Results.Ok(tenants);
@@ -157,10 +163,31 @@ public static class IdentityEndpoints
             if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
                 return Results.Forbid();
 
-            var tenant = new Tenant(req.Name.Trim(), req.Type, req.CountryCode, req.CurrencyCode);
+            var tenant = new Tenant(req.Name.Trim(), req.Type, req.CountryCode, req.CurrencyCode, req.IntegrationMode);
             db.Tenants.Add(tenant);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/identity/tenants/{tenant.Id}", tenant);
+        }).RequireAuthorization();
+
+        group.MapPut("/tenants/{tenantId:guid}/integration-mode", async (
+            Guid tenantId,
+            UpdateIntegrationModeRequest req,
+            ClaimsPrincipal principal,
+            IdentityDbContext db,
+            CancellationToken ct) =>
+        {
+            var role = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            var tenant = await db.Tenants.FindAsync([tenantId], ct);
+            if (tenant is null) return Results.NotFound(new { error = "Entreprise introuvable." });
+            if (tenant.Type != TenantType.Factory)
+                return Results.BadRequest(new { error = "Seules les usines ont un mode d'intégration." });
+
+            tenant.SetIntegrationMode(req.IntegrationMode);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { tenant.Id, tenant.Name, tenant.IntegrationMode });
         }).RequireAuthorization();
 
         group.MapPost("/tenants/{tenantId:guid}/users", async (
