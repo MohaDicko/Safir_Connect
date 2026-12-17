@@ -1,0 +1,45 @@
+name: Safir Connect — CI & Automated Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    name: Backend (.NET 10 Build + Unit & API Integration Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore & Build Backend
+        run: dotnet build backend/SafirConnect.sln --configuration Release
+      - name: Run Backend xUnit & Integration Tests
+        run: dotnet test backend/SafirConnect.sln --configuration Release --no-build --verbosity normal
+
+  frontend-e2e-tests:
+    name: Frontend (Lint + Build + Playwright E2E)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build Next.js
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E Tests
+        run: npm run test:e2e

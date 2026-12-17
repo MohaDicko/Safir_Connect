@@ -17,6 +17,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Safir.Modules.Transport", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Safir.Modules.Integrations", "src\Safir.Modules.Integrations\Safir.Modules.Integrations.csproj", "{CA370AE7-DB90-481E-801A-7D9E7EBD1D5B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Safir.Tests", "tests\Safir.Tests\Safir.Tests.csproj", "{536E81F2-2C61-47F3-A5EB-3410267D3794}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -99,6 +103,18 @@ Global
 		{CA370AE7-DB90-481E-801A-7D9E7EBD1D5B}.Release|x64.Build.0 = Release|Any CPU
 		{CA370AE7-DB90-481E-801A-7D9E7EBD1D5B}.Release|x86.ActiveCfg = Release|Any CPU
 		{CA370AE7-DB90-481E-801A-7D9E7EBD1D5B}.Release|x86.Build.0 = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|x64.Build.0 = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Debug|x86.Build.0 = Debug|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|Any CPU.Build.0 = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|x64.ActiveCfg = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|x64.Build.0 = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|x86.ActiveCfg = Release|Any CPU
+		{536E81F2-2C61-47F3-A5EB-3410267D3794}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -110,5 +126,6 @@ Global
 		{D4304A39-8B07-4670-BF8F-1FF4854BBF37} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{A4218AEA-DF75-4CDB-90A7-C21F404A4947} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{CA370AE7-DB90-481E-801A-7D9E7EBD1D5B} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{536E81F2-2C61-47F3-A5EB-3410267D3794} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
