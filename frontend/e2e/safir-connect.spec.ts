@@ -43,6 +43,13 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await page.getByRole("button", { name: /Distributeur Agréé/i }).click();
     await expect(page).toHaveURL("/commerce");
 
+    // Créer un BC en saisissant un nouveau produit (non présent dans le catalogue initial)
+    await page.getByRole("button", { name: /Nouveau Bon de Commande/i }).click();
+    await page.locator("form select").nth(1).selectOption("__CUSTOM__");
+    await page.getByPlaceholder(/Saisir le nom du nouveau produit/i).fill("Ciment Spécial E2E");
+    await page.getByRole("button", { name: /Envoyer la commande/i }).click();
+    await expect(page.getByText("Ciment Spécial E2E")).toBeVisible();
+
     // Créer un paiement (avance libre)
     await page.getByRole("button", { name: /Paiements & Avances/i }).click();
     await page.getByRole("button", { name: /Enregistrer le paiement/i }).click();

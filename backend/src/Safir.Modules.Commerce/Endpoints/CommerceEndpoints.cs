@@ -15,7 +15,12 @@ public static class CommerceEndpoints
     public sealed record CreateFactoryRequest(Guid TenantId, string Name, string CountryCode, string City, string CurrencyCode = Money.DefaultCurrency);
     public sealed record CreateDistributorRequest(Guid TenantId, string Name, string CountryCode, string City, string? Address);
     public sealed record CreateProductRequest(string Sku, string Name, string Unit, decimal UnitPrice, string CurrencyCode = Money.DefaultCurrency);
-    public sealed record OrderLineInput(Guid ProductId, decimal Quantity);
+    public sealed record OrderLineInput(
+        Guid? ProductId,
+        decimal Quantity,
+        string? ProductName = null,
+        decimal? UnitPrice = null,
+        string? Unit = null);
     public sealed record CreatePurchaseOrderRequest(Guid FactoryId, Guid DistributorId, List<OrderLineInput> Lines, string? Notes);
     public sealed record UpdatePurchaseOrderRequest(string? Notes);
     public sealed record CreatePickupOrderRequest(Guid PurchaseOrderId, string PickupNumber, decimal QuantityTons, string CargoDescription);
@@ -75,13 +80,44 @@ public static class CommerceEndpoints
             var orderNumber = $"BC-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
             var po = new PurchaseOrder(orderNumber, req.FactoryId, req.DistributorId, factory.CurrencyCode, req.Notes);
 
-            var productIds = req.Lines.Select(l => l.ProductId).Distinct().ToList();
+            var productIds = req.Lines
+                .Where(l => l.ProductId.HasValue)
+                .Select(l => l.ProductId!.Value)
+                .Distinct()
+                .ToList();
             var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+            var factoryProducts = await db.Products.Where(p => p.FactoryId == req.FactoryId).ToListAsync(ct);
 
             foreach (var line in req.Lines)
             {
-                if (!products.TryGetValue(line.ProductId, out var product))
-                    return Results.BadRequest(new { error = $"Produit {line.ProductId} introuvable." });
+                Product? product = null;
+                if (line.ProductId.HasValue && products.TryGetValue(line.ProductId.Value, out var foundById))
+                {
+                    product = foundById;
+                }
+                else if (!string.IsNullOrWhiteSpace(line.ProductName))
+                {
+                    var normalizedName = line.ProductName.Trim();
+                    product = factoryProducts.FirstOrDefault(p =>
+                        string.Equals(p.Name, normalizedName, StringComparison.OrdinalIgnoreCase));
+
+                    if (product is null)
+                    {
+                        var sku = $"PRD-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+                        product = new Product(
+                            req.FactoryId,
+                            sku,
+                            normalizedName,
+                            line.Unit ?? "TON",
+                            line.UnitPrice ?? 80000m,
+                            factory.CurrencyCode);
+                        db.Products.Add(product);
+                        factoryProducts.Add(product);
+                    }
+                }
+
+                if (product is null)
+                    return Results.BadRequest(new { error = "Produit introuvable ou nom de produit manquant." });
 
                 po.AddLine(product.Id, product.Name, line.Quantity, product.Unit, product.UnitPrice);
             }

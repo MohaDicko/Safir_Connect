@@ -166,11 +166,13 @@ public class EndToEndApiTests : IClassFixture<SafirWebApplicationFactory>
         {
             factoryId,
             distributorId = distId,
-            lines = Array.Empty<object>(),
+            lines = new[] { new { productName = "Ciment Spécial Auto-Créé", quantity = 100m, unitPrice = 80000m } },
             notes = "Test E2E"
         });
         Assert.Equal(HttpStatusCode.Created, poRes.StatusCode);
-        var poId = (await poRes.Content.ReadFromJsonAsync<JsonElement>(JsonOpts)).GetProperty("id").GetGuid();
+        var poBody = await poRes.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        var poId = poBody.GetProperty("id").GetGuid();
+        Assert.Equal(8_000_000m, poBody.GetProperty("totalAmount").GetDecimal());
 
         var beRes = await client.PostAsJsonAsync("/api/commerce/factory/pickup-orders", new
         {

@@ -31,6 +31,7 @@ export default function CommercePage() {
   const {
     actors,
     purchaseOrders,
+    productsCatalog,
     pickupOrders,
     deliveryNotes,
     invoices,
@@ -56,7 +57,12 @@ export default function CommercePage() {
 
   const [activeTab, setActiveTab] = useState<TabKey>("orders");
   const [factoryName, setFactoryName] = useState(authorizedFactories[0] ?? "Cimenterie du Sahel");
-  const [productName, setProductName] = useState("Ciment CEM II 42.5 (Vrac/Sacs)");
+  const factoryProducts = productsCatalog.filter((p) => p.factoryName === factoryName);
+  const selectableProducts = factoryProducts.length > 0 ? factoryProducts : productsCatalog;
+  const [productName, setProductName] = useState(
+    selectableProducts[0]?.name ?? "Ciment CEM II 42.5 (Vrac/Sacs)"
+  );
+  const [customProductName, setCustomProductName] = useState("");
   const [quantityTons, setQuantityTons] = useState(40);
   const [showCreateForm, setShowCreateForm] = useState(false);
 
@@ -97,7 +103,17 @@ export default function CommercePage() {
 
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    createPurchaseOrder(factoryName, productName, quantityTons, 80000);
+    const isCustom = productName === "__CUSTOM__";
+    const resolvedName = (isCustom ? customProductName : productName).trim();
+    if (!resolvedName) return;
+    const matched = productsCatalog.find(
+      (p) => p.factoryName === factoryName && p.name === resolvedName
+    );
+    createPurchaseOrder(factoryName, resolvedName, quantityTons, matched?.unitPrice ?? 80000);
+    if (isCustom) {
+      setProductName(resolvedName);
+      setCustomProductName("");
+    }
     setShowCreateForm(false);
   };
 
@@ -151,7 +167,17 @@ export default function CommercePage() {
                 <label className="block text-xs font-semibold mb-2">{t.factoryLabel}</label>
                 <select
                   value={factoryName}
-                  onChange={(e) => setFactoryName(e.target.value)}
+                  onChange={(e) => {
+                    const nextFactory = e.target.value;
+                    setFactoryName(nextFactory);
+                    const nextList = productsCatalog.filter((p) => p.factoryName === nextFactory);
+                    if (nextList.length > 0) {
+                      setProductName(nextList[0].name);
+                      setCustomProductName("");
+                    } else {
+                      setProductName("__CUSTOM__");
+                    }
+                  }}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm"
                 >
                   {authorizedFactories.map((f) => (
@@ -163,12 +189,35 @@ export default function CommercePage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-2">{t.productLabel}</label>
-                <input
+                <select
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm"
-                  required
-                />
+                >
+                  {selectableProducts.map((p) => (
+                    <option key={`${p.factoryName}-${p.name}`} value={p.name}>
+                      {p.name} ({p.unitPrice.toLocaleString("fr-FR")} XOF/t)
+                    </option>
+                  ))}
+                  <option value="__CUSTOM__">
+                    {lang === "FR"
+                      ? "+ Autre produit (saisir manuellement)"
+                      : "+ Other product (enter manually)"}
+                  </option>
+                </select>
+                {productName === "__CUSTOM__" && (
+                  <input
+                    value={customProductName}
+                    onChange={(e) => setCustomProductName(e.target.value)}
+                    placeholder={
+                      lang === "FR"
+                        ? "Saisir le nom du nouveau produit..."
+                        : "Enter new product name..."
+                    }
+                    className="mt-2 w-full rounded-xl border border-[#1260EC] bg-[var(--background)] px-3.5 py-2.5 text-sm"
+                    required
+                  />
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-2">{t.qtyTonsLabel}</label>

@@ -33,6 +33,7 @@ function canCallApi(): boolean {
 
 interface StoreContextValue {
   purchaseOrders: PurchaseOrder[];
+  productsCatalog: { name: string; factoryName: string; unitPrice: number }[];
   pickupOrders: PickupOrder[];
   deliveryNotes: DeliveryNote[];
   invoices: Invoice[];
@@ -124,6 +125,17 @@ interface StoreContextValue {
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
+
+const INITIAL_PRODUCTS: { name: string; factoryName: string; unitPrice: number }[] = [
+  { name: "Ciment CEM II 42.5 (Vrac/Sacs)", factoryName: "Cimenterie du Sahel", unitPrice: 80000 },
+  { name: "Ciment CEM II 42.5 (Sacs 50kg)", factoryName: "Cimenterie du Sahel", unitPrice: 82000 },
+  { name: "Ciment CEM I 52.5 Haute Résistance", factoryName: "Cimenterie du Sahel", unitPrice: 92000 },
+  { name: "Farine Boulangère 50kg", factoryName: "Grands Moulins du Mali", unitPrice: 370000 },
+  { name: "Semoule de Blé 25kg", factoryName: "Grands Moulins du Mali", unitPrice: 310000 },
+  { name: "Son de Blé (Alimentation Bétail)", factoryName: "Grands Moulins du Mali", unitPrice: 145000 },
+  { name: "Gasoil (En vrac)", factoryName: "Dépôt Pétrolier Bamako", unitPrice: 685000 },
+  { name: "Super Sans Plomb", factoryName: "Dépôt Pétrolier Bamako", unitPrice: 710000 },
+];
 
 const INITIAL_POS: PurchaseOrder[] = [
   {
@@ -871,6 +883,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
   const [companies, setCompanies] = useState<CompanyPartner[]>(INITIAL_COMPANIES);
+  const [productsCatalog, setProductsCatalog] =
+    useState<{ name: string; factoryName: string; unitPrice: number }[]>(INITIAL_PRODUCTS);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(INITIAL_POS);
   const [pickupOrders, setPickupOrders] = useState<PickupOrder[]>(INITIAL_PICKUPS);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>(INITIAL_BL);
@@ -1061,10 +1075,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     setPurchaseOrders((prev) => [newPo, ...prev]);
+    setProductsCatalog((prev) => {
+      const exists = prev.some(
+        (p) =>
+          p.factoryName === factoryName &&
+          p.name.trim().toLowerCase() === productName.trim().toLowerCase()
+      );
+      if (exists) return prev;
+      return [{ name: productName.trim(), factoryName, unitPrice }, ...prev];
+    });
     void callApiSafe("/api/commerce/purchase-orders", "POST", {
       factoryId: user.tenantId,
       distributorId: user.tenantId,
-      lines: [],
+      lines: [{ productName: productName.trim(), quantity: quantityTons, unitPrice }],
       notes: `${factoryName} - ${productName} (${quantityTons}t)`,
     });
   };
@@ -1333,6 +1356,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     <StoreContext.Provider
       value={{
         purchaseOrders,
+        productsCatalog,
         pickupOrders,
         deliveryNotes,
         invoices,
