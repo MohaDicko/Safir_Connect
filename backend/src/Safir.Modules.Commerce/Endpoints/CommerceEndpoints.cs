@@ -20,6 +20,8 @@ public static class CommerceEndpoints
     public sealed record UpdatePurchaseOrderRequest(string? Notes);
     public sealed record CreatePickupOrderRequest(Guid PurchaseOrderId, string PickupNumber, decimal QuantityTons, string CargoDescription);
     public sealed record FactoryExitRequest(string DeliveryNoteNumber, decimal DeliveredQuantityTons, string? InvoiceNumber, decimal? InvoiceAmount);
+    public sealed record CreatePaymentRequest(Guid FactoryId, Guid DistributorId, decimal Amount, string CurrencyCode, string PaymentMethod, Guid? PurchaseOrderId, string? PurchaseOrderNumber);
+    public sealed record CreateRebateRequest(Guid FactoryId, Guid DistributorId, string PeriodLabel, string Reason, decimal Amount, string CurrencyCode = Money.DefaultCurrency);
 
     public static IEndpointRouteBuilder MapCommerceEndpoints(this IEndpointRouteBuilder app)
     {
@@ -200,6 +202,59 @@ public static class CommerceEndpoints
             if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
             if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
             return Results.Ok(await query.OrderByDescending(x => x.IssuedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        // --- Paiements Distributeur & Solde Usine (Phase 2) ---
+        group.MapGet("/payments", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.Payments.AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.PaidAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/payments", async (CreatePaymentRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var paymentNumber = $"PAY-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            var payment = new DistributorPayment(
+                paymentNumber,
+                req.FactoryId,
+                req.DistributorId,
+                req.Amount,
+                req.CurrencyCode,
+                req.PaymentMethod,
+                req.PurchaseOrderId,
+                req.PurchaseOrderNumber);
+
+            db.Payments.Add(payment);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/payments/{payment.Id}", payment);
+        }).RequireAuthorization();
+
+        // --- Ristournes / Avoirs Fin de Mois (Phase 2) ---
+        group.MapGet("/rebates", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var query = db.Rebates.AsQueryable();
+            if (distributorId.HasValue) query = query.Where(x => x.DistributorId == distributorId.Value);
+            if (factoryId.HasValue) query = query.Where(x => x.FactoryId == factoryId.Value);
+            return Results.Ok(await query.OrderByDescending(x => x.IssuedAtUtc).ToListAsync(ct));
+        }).RequireAuthorization();
+
+        group.MapPost("/rebates", async (CreateRebateRequest req, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var rebateNumber = $"AVO-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            var rebate = new CreditNoteRebate(
+                rebateNumber,
+                req.FactoryId,
+                req.DistributorId,
+                req.PeriodLabel,
+                req.Reason,
+                req.Amount,
+                req.CurrencyCode);
+
+            db.Rebates.Add(rebate);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/commerce/rebates/{rebate.Id}", rebate);
         }).RequireAuthorization();
 
         return app;

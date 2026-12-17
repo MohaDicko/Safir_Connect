@@ -3,16 +3,22 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "./auth-context";
 import {
+  CommercePayment,
+  CommerceRebate,
+  CompanyPartner,
   DeliveryNote,
   Invoice,
   LogisticsVector,
   ManagedActor,
   MissionStatus,
   PickupOrder,
+  ProductCategory,
   PurchaseOrder,
   Quotation,
   SafirRole,
+  TransportInvoice,
   TransportOrder,
+  TransportPayment,
   TransportRequest,
 } from "./types";
 
@@ -30,11 +36,25 @@ interface StoreContextValue {
   pickupOrders: PickupOrder[];
   deliveryNotes: DeliveryNote[];
   invoices: Invoice[];
+  commercePayments: CommercePayment[];
+  commerceRebates: CommerceRebate[];
   transportRequests: TransportRequest[];
   quotations: Quotation[];
   transportOrders: TransportOrder[];
+  transportInvoices: TransportInvoice[];
+  transportPayments: TransportPayment[];
+  companies: CompanyPartner[];
   actors: ManagedActor[];
+  createCompany: (input: {
+    name: string;
+    type: CompanyPartner["type"];
+    countryCode: string;
+    currencyCode: string;
+    integrationMode?: CompanyPartner["integrationMode"];
+  }) => void;
+  updateFactoryIntegrationMode: (companyId: string, mode: NonNullable<CompanyPartner["integrationMode"]>) => void;
   createActor: (input: {
+    companyId?: string;
     fullName: string;
     email: string;
     organizationName: string;
@@ -57,12 +77,29 @@ interface StoreContextValue {
   toggleFactoryAuthorization: (actorId: string, factoryName: string) => void;
   createPurchaseOrder: (factoryName: string, productName: string, quantityTons: number, unitPrice: number) => void;
   updatePurchaseOrder: (purchaseOrderId: string, quantityTons: number) => void;
+  createCommercePayment: (input: {
+    factoryName: string;
+    distributorName: string;
+    amount: number;
+    currencyCode: string;
+    paymentMethod: CommercePayment["paymentMethod"];
+    purchaseOrderNumber?: string;
+  }) => void;
+  createCommerceRebate: (input: {
+    factoryName: string;
+    distributorName: string;
+    periodLabel: string;
+    reason: string;
+    amount: number;
+    currencyCode: string;
+  }) => void;
   factoryEmitPickupOrder: (purchaseOrderId: string, quantityTons: number) => void;
   factoryAdvancePickupStatus: (pickupOrderId: string) => void;
   requestTransportFromPickup: (pickupOrderId: string) => string;
   createDirectTransportRequest: (input: {
     shipperName: string;
     vector: LogisticsVector;
+    productCategory: ProductCategory;
     originCountryCode: string;
     originCity: string;
     destinationCountryCode: string;
@@ -75,6 +112,9 @@ interface StoreContextValue {
     transportRequestId: string;
     carrierName: string;
     vehicleLabel: string;
+    vehiclePlateNumber: string;
+    hasGpsTracker: boolean;
+    proposedQuantityTons: number;
     proposedPrice: number;
     estimatedTransitHours: number;
     carrierRating: number;
@@ -264,6 +304,7 @@ const INITIAL_TR: TransportRequest[] = [
     shipperName: "Dakar Trading Import-Export",
     sourceType: "Direct",
     vector: "Container",
+    productCategory: "CONTAINER",
     originCountryCode: "SN",
     originCity: "Port de Dakar",
     destinationCountryCode: "ML",
@@ -281,6 +322,7 @@ const INITIAL_TR: TransportRequest[] = [
     shipperName: "Dakar Trading Import-Export",
     sourceType: "Direct",
     vector: "FuelTanker",
+    productCategory: "FUEL",
     originCountryCode: "SN",
     originCity: "Dépôt SAR Mbao (Dakar)",
     destinationCountryCode: "ML",
@@ -299,6 +341,7 @@ const INITIAL_TR: TransportRequest[] = [
     sourceType: "SafirCommerce",
     sourceReferenceNumber: "BE-USINE-8842",
     vector: "DryFreight",
+    productCategory: "CEMENT",
     originCountryCode: "ML",
     originCity: "Kayes",
     destinationCountryCode: "ML",
@@ -317,6 +360,7 @@ const INITIAL_TR: TransportRequest[] = [
     sourceType: "SafirCommerce",
     sourceReferenceNumber: "BE-USINE-8843",
     vector: "DryFreight",
+    productCategory: "CEMENT",
     originCountryCode: "ML",
     originCity: "Kayes",
     destinationCountryCode: "ML",
@@ -335,6 +379,7 @@ const INITIAL_TR: TransportRequest[] = [
     sourceType: "SafirCommerce",
     sourceReferenceNumber: "BE-USINE-8810",
     vector: "DryFreight",
+    productCategory: "CEMENT",
     originCountryCode: "ML",
     originCity: "Kayes",
     destinationCountryCode: "ML",
@@ -353,6 +398,7 @@ const INITIAL_TR: TransportRequest[] = [
     sourceType: "SafirCommerce",
     sourceReferenceNumber: "BE-USINE-8790",
     vector: "DryFreight",
+    productCategory: "FLOUR",
     originCountryCode: "ML",
     originCity: "Koulikoro",
     destinationCountryCode: "ML",
@@ -372,6 +418,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-1",
     carrierName: "Corridor Express Flotte",
     vehicleLabel: "Tracteur + Porte-Conteneur 40' (ML-4521-MD)",
+    vehiclePlateNumber: "ML-4521-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 28,
     proposedPrice: 1450000,
     currencyCode: "XOF",
     estimatedTransitHours: 48,
@@ -384,6 +433,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-1",
     carrierName: "Trans-Sahel Logistique",
     vehicleLabel: "Plateau 40' (SN-8812-DK)",
+    vehiclePlateNumber: "SN-8812-DK",
+    hasGpsTracker: true,
+    proposedQuantityTons: 28,
     proposedPrice: 1520000,
     currencyCode: "XOF",
     estimatedTransitHours: 44,
@@ -396,6 +448,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-1",
     carrierName: "Bamako Fret Services",
     vehicleLabel: "Porte-Conteneur (ML-1190-MD)",
+    vehiclePlateNumber: "ML-1190-MD",
+    hasGpsTracker: false,
+    proposedQuantityTons: 28,
     proposedPrice: 1390000,
     currencyCode: "XOF",
     estimatedTransitHours: 60,
@@ -408,6 +463,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-2",
     carrierName: "Hydro-Fret Ouest",
     vehicleLabel: "Citerne 45 000 L ADR (SN-3309-DK)",
+    vehiclePlateNumber: "SN-3309-DK",
+    hasGpsTracker: true,
+    proposedQuantityTons: 42,
     proposedPrice: 1850000,
     currencyCode: "XOF",
     estimatedTransitHours: 36,
@@ -420,6 +478,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-2",
     carrierName: "Corridor Express Flotte",
     vehicleLabel: "Citerne 50 000 L (ML-7812-MD)",
+    vehiclePlateNumber: "ML-7812-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 42,
     proposedPrice: 1920000,
     currencyCode: "XOF",
     estimatedTransitHours: 40,
@@ -432,6 +493,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-3",
     carrierName: "Corridor Express Flotte",
     vehicleLabel: "Plateau 40T (ML-9921-MD)",
+    vehiclePlateNumber: "ML-9921-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 40,
     proposedPrice: 810000,
     currencyCode: "XOF",
     estimatedTransitHours: 18,
@@ -444,6 +508,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-3",
     carrierName: "Propriétaire-Chauffeur Sidibé",
     vehicleLabel: "Benne 40T (ML-2041-MD)",
+    vehiclePlateNumber: "ML-2041-MD",
+    hasGpsTracker: false,
+    proposedQuantityTons: 20,
     proposedPrice: 785000,
     currencyCode: "XOF",
     estimatedTransitHours: 22,
@@ -456,6 +523,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-3",
     carrierName: "Trans-Sahel Logistique",
     vehicleLabel: "Plateau 40T (ML-6610-MD)",
+    vehiclePlateNumber: "ML-6610-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 40,
     proposedPrice: 840000,
     currencyCode: "XOF",
     estimatedTransitHours: 16,
@@ -468,6 +538,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-5",
     carrierName: "Corridor Express Flotte",
     vehicleLabel: "Plateau 40T (ML-4521-MD)",
+    vehiclePlateNumber: "ML-4521-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 40,
     proposedPrice: 820000,
     currencyCode: "XOF",
     estimatedTransitHours: 18,
@@ -480,6 +553,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-4",
     carrierName: "Corridor Express Flotte",
     vehicleLabel: "Plateau 40T (ML-7720-MD)",
+    vehiclePlateNumber: "ML-7720-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 40,
     proposedPrice: 815000,
     currencyCode: "XOF",
     estimatedTransitHours: 18,
@@ -492,6 +568,9 @@ const INITIAL_QUOTES: Quotation[] = [
     transportRequestId: "tr-6",
     carrierName: "Trans-Sahel Logistique",
     vehicleLabel: "Plateau 40T (ML-6610-MD)",
+    vehiclePlateNumber: "ML-6610-MD",
+    hasGpsTracker: true,
+    proposedQuantityTons: 35,
     proposedPrice: 450000,
     currencyCode: "XOF",
     estimatedTransitHours: 6,
@@ -566,6 +645,147 @@ const INITIAL_ORDERS: TransportOrder[] = [
     missionStatus: "Delivered",
     currentLocationLabel: "Livré — POD signé à Kayes",
     updatedAt: "2026-12-10T18:20:00Z",
+  },
+];
+
+const INITIAL_COMPANIES: CompanyPartner[] = [
+  {
+    id: "comp-1",
+    name: "Cimenterie du Sahel",
+    type: "FACTORY",
+    countryCode: "ML",
+    currencyCode: "XOF",
+    integrationMode: "API_SAP_BTP",
+    status: "ACTIVE",
+  },
+  {
+    id: "comp-2",
+    name: "Grands Moulins du Mali",
+    type: "FACTORY",
+    countryCode: "ML",
+    currencyCode: "XOF",
+    integrationMode: "PORTAL",
+    status: "ACTIVE",
+  },
+  {
+    id: "comp-3",
+    name: "Bamako Négoce & Distribution",
+    type: "DISTRIBUTOR",
+    countryCode: "ML",
+    currencyCode: "XOF",
+    status: "ACTIVE",
+  },
+  {
+    id: "comp-4",
+    name: "Dakar Trading Import-Export",
+    type: "SHIPPER",
+    countryCode: "SN",
+    currencyCode: "XOF",
+    status: "ACTIVE",
+  },
+  {
+    id: "comp-5",
+    name: "Corridor Express Flotte",
+    type: "CARRIER",
+    countryCode: "ML",
+    currencyCode: "XOF",
+    status: "ACTIVE",
+  },
+  {
+    id: "comp-6",
+    name: "Sahel Transports SARL",
+    type: "CARRIER",
+    countryCode: "ML",
+    currencyCode: "XOF",
+    status: "PENDING_KYC",
+  },
+];
+
+const INITIAL_PAYMENTS: CommercePayment[] = [
+  {
+    id: "pay-1",
+    paymentNumber: "PAY-20261211-014",
+    factoryName: "Cimenterie du Sahel",
+    distributorName: "Bamako Négoce & Distribution",
+    purchaseOrderNumber: "BC-20261210-0991",
+    amount: 3200000,
+    currencyCode: "XOF",
+    paymentMethod: "BANK_TRANSFER",
+    status: "CONFIRMED",
+    paidAt: "2026-12-11T10:15:00Z",
+  },
+  {
+    id: "pay-2",
+    paymentNumber: "PAY-20261212-028",
+    factoryName: "Cimenterie du Sahel",
+    distributorName: "Bamako Négoce & Distribution",
+    amount: 5000000,
+    currencyCode: "XOF",
+    paymentMethod: "CHEQUE",
+    status: "CONFIRMED",
+    paidAt: "2026-12-12T14:20:00Z",
+  },
+];
+
+const INITIAL_REBATES: CommerceRebate[] = [
+  {
+    id: "reb-1",
+    rebateNumber: "AV-202611-009",
+    factoryName: "Cimenterie du Sahel",
+    distributorName: "Bamako Négoce & Distribution",
+    periodLabel: "Novembre 2026",
+    reason: "Ristourne volume mensuel (> 200t ciment)",
+    amount: 450000,
+    currencyCode: "XOF",
+    issuedAt: "2026-12-01T09:00:00Z",
+  },
+];
+
+const INITIAL_TRANSPORT_INVOICES: TransportInvoice[] = [
+  {
+    id: "tinv-1",
+    invoiceNumber: "FT-20261210-301",
+    transportOrderNumber: "BCT-20261209-104",
+    carrierName: "Trans-Sahel Logistique",
+    shipperName: "Bamako Négoce & Distribution",
+    amount: 450000,
+    currencyCode: "XOF",
+    status: "PAID",
+    issuedAt: "2026-12-10T11:30:00Z",
+  },
+  {
+    id: "tinv-2",
+    invoiceNumber: "FT-20261212-308",
+    transportOrderNumber: "BCT-20261211-209",
+    carrierName: "Corridor Express Flotte",
+    shipperName: "Bamako Négoce & Distribution",
+    amount: 820000,
+    currencyCode: "XOF",
+    status: "ISSUED",
+    issuedAt: "2026-12-12T16:45:00Z",
+  },
+];
+
+const INITIAL_TRANSPORT_PAYMENTS: TransportPayment[] = [
+  {
+    id: "tpay-1",
+    paymentNumber: "AVF-20261211-04",
+    transportOrderNumber: "BCT-20261211-209",
+    carrierName: "Corridor Express Flotte",
+    paymentType: "ADVANCE_40",
+    amount: 300000,
+    currencyCode: "XOF",
+    paidAt: "2026-12-11T15:00:00Z",
+  },
+  {
+    id: "tpay-2",
+    paymentNumber: "SLD-20261210-19",
+    transportOrderNumber: "BCT-20261209-104",
+    carrierName: "Trans-Sahel Logistique",
+    paymentType: "BALANCE_60",
+    amount: 450000,
+    currencyCode: "XOF",
+    paidAt: "2026-12-10T17:10:00Z",
   },
 ];
 
@@ -650,13 +870,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
   };
+  const [companies, setCompanies] = useState<CompanyPartner[]>(INITIAL_COMPANIES);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(INITIAL_POS);
   const [pickupOrders, setPickupOrders] = useState<PickupOrder[]>(INITIAL_PICKUPS);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>(INITIAL_BL);
   const [invoices, setInvoices] = useState<Invoice[]>(INITIAL_INVOICES);
+  const [commercePayments, setCommercePayments] = useState<CommercePayment[]>(INITIAL_PAYMENTS);
+  const [commerceRebates, setCommerceRebates] = useState<CommerceRebate[]>(INITIAL_REBATES);
   const [transportRequests, setTransportRequests] = useState<TransportRequest[]>(INITIAL_TR);
   const [quotations, setQuotations] = useState<Quotation[]>(INITIAL_QUOTES);
   const [transportOrders, setTransportOrders] = useState<TransportOrder[]>(INITIAL_ORDERS);
+  const [transportInvoices] = useState<TransportInvoice[]>(INITIAL_TRANSPORT_INVOICES);
+  const [transportPayments] = useState<TransportPayment[]>(INITIAL_TRANSPORT_PAYMENTS);
   const [apiConnected, setApiConnected] = useState(false);
 
   // Synchronisation opportuniste avec Safir.Api dès qu'un JWT valide est présent
@@ -700,9 +925,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const createCompany: StoreContextValue["createCompany"] = (input) => {
+    const newComp: CompanyPartner = {
+      id: `comp-${Date.now()}`,
+      name: input.name.trim(),
+      type: input.type,
+      countryCode: input.countryCode.toUpperCase(),
+      currencyCode: input.currencyCode.toUpperCase(),
+      integrationMode: input.type === "FACTORY" ? input.integrationMode ?? "PORTAL" : undefined,
+      status: "ACTIVE",
+    };
+    setCompanies((prev) => [newComp, ...prev]);
+    void callApiSafe("/api/identity/tenants", "POST", {
+      name: newComp.name,
+      type: newComp.type,
+      countryCode: newComp.countryCode,
+      currencyCode: newComp.currencyCode,
+      integrationMode: newComp.integrationMode,
+    });
+  };
+
+  const updateFactoryIntegrationMode: StoreContextValue["updateFactoryIntegrationMode"] = (
+    companyId,
+    mode
+  ) => {
+    setCompanies((prev) =>
+      prev.map((c) => (c.id === companyId ? { ...c, integrationMode: mode } : c))
+    );
+  };
+
   const createActor: StoreContextValue["createActor"] = (input) => {
     const newActor: ManagedActor = {
       id: `act-${Date.now()}`,
+      companyId: input.companyId,
       fullName: input.fullName.trim(),
       email: input.email.trim().toLowerCase(),
       organizationName: input.organizationName.trim(),
@@ -824,6 +1079,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const createCommercePayment: StoreContextValue["createCommercePayment"] = (input) => {
+    const newPayment: CommercePayment = {
+      id: `pay-${Date.now()}`,
+      paymentNumber: `PAY-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`,
+      factoryName: input.factoryName,
+      distributorName: input.distributorName,
+      purchaseOrderNumber: input.purchaseOrderNumber?.trim() || undefined,
+      amount: input.amount,
+      currencyCode: input.currencyCode,
+      paymentMethod: input.paymentMethod,
+      status: "CONFIRMED",
+      paidAt: new Date().toISOString(),
+    };
+    setCommercePayments((prev) => [newPayment, ...prev]);
+    void callApiSafe("/api/commerce/payments", "POST", input);
+  };
+
+  const createCommerceRebate: StoreContextValue["createCommerceRebate"] = (input) => {
+    const newRebate: CommerceRebate = {
+      id: `reb-${Date.now()}`,
+      rebateNumber: `AV-${new Date().toISOString().slice(0, 7).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`,
+      factoryName: input.factoryName,
+      distributorName: input.distributorName,
+      periodLabel: input.periodLabel,
+      reason: input.reason,
+      amount: input.amount,
+      currencyCode: input.currencyCode,
+      issuedAt: new Date().toISOString(),
+    };
+    setCommerceRebates((prev) => [newRebate, ...prev]);
+    void callApiSafe("/api/commerce/rebates", "POST", input);
+  };
+
   const factoryEmitPickupOrder = (purchaseOrderId: string, quantityTons: number) => {
     const po = purchaseOrders.find((p) => p.id === purchaseOrderId);
     if (!po) return;
@@ -904,6 +1192,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       sourceType: "SafirCommerce",
       sourceReferenceNumber: be.pickupNumber,
       vector: "DryFreight",
+      productCategory: be.cargoDescription.toLowerCase().includes("farine") ? "FLOUR" : "CEMENT",
       originCountryCode: "ML",
       originCity: be.factoryCity,
       destinationCountryCode: "ML",
@@ -928,6 +1217,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       shipperName: input.shipperName,
       sourceType: "Direct",
       vector: input.vector,
+      productCategory: input.productCategory,
       originCountryCode: input.originCountryCode,
       originCity: input.originCity,
       destinationCountryCode: input.destinationCountryCode,
@@ -963,6 +1253,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       transportRequestId: input.transportRequestId,
       carrierName: input.carrierName,
       vehicleLabel: input.vehicleLabel,
+      vehiclePlateNumber: input.vehiclePlateNumber,
+      hasGpsTracker: input.hasGpsTracker,
+      proposedQuantityTons: input.proposedQuantityTons,
       proposedPrice: input.proposedPrice,
       currencyCode: tr.currencyCode,
       estimatedTransitHours: input.estimatedTransitHours,
@@ -1043,10 +1336,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         pickupOrders,
         deliveryNotes,
         invoices,
+        commercePayments,
+        commerceRebates,
         transportRequests,
         quotations,
         transportOrders,
+        transportInvoices,
+        transportPayments,
+        companies,
         actors,
+        createCompany,
+        updateFactoryIntegrationMode,
         createActor,
         registerPendingActor,
         updateActorPassword,
@@ -1054,6 +1354,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         toggleFactoryAuthorization,
         createPurchaseOrder,
         updatePurchaseOrder,
+        createCommercePayment,
+        createCommerceRebate,
         factoryEmitPickupOrder,
         factoryAdvancePickupStatus,
         requestTransportFromPickup,

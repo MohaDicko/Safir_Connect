@@ -26,6 +26,8 @@ public static class IdentityEndpoints
 
     public sealed record LoginRequest(string Email, string Password);
     public sealed record ChangePasswordRequest(string NewPassword);
+    public sealed record CreateTenantRequest(string Name, TenantType Type, string CountryCode = "ML", string CurrencyCode = Money.DefaultCurrency);
+    public sealed record CreateTenantUserRequest(string Email, string Password, string FullName, string PhoneNumber, string Role, bool MustChangePassword = true);
 
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder app)
     {
@@ -135,6 +137,67 @@ public static class IdentityEndpoints
         }).RequireAuthorization();
 
         // --- Endpoints Tour de Contrôle DSI (DSI_ADMIN) ---
+        group.MapGet("/tenants", async (ClaimsPrincipal principal, IdentityDbContext db, CancellationToken ct) =>
+        {
+            var role = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            var tenants = await db.Tenants
+                .OrderBy(t => t.Name)
+                .Select(t => new { t.Id, t.Name, t.Type, t.CountryCode, t.DefaultCurrencyCode, t.IsActive })
+                .ToListAsync(ct);
+
+            return Results.Ok(tenants);
+        }).RequireAuthorization();
+
+        group.MapPost("/tenants", async (CreateTenantRequest req, ClaimsPrincipal principal, IdentityDbContext db, CancellationToken ct) =>
+        {
+            var role = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(role, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            var tenant = new Tenant(req.Name.Trim(), req.Type, req.CountryCode, req.CurrencyCode);
+            db.Tenants.Add(tenant);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/identity/tenants/{tenant.Id}", tenant);
+        }).RequireAuthorization();
+
+        group.MapPost("/tenants/{tenantId:guid}/users", async (
+            Guid tenantId,
+            CreateTenantUserRequest req,
+            ClaimsPrincipal principal,
+            IdentityDbContext db,
+            CancellationToken ct) =>
+        {
+            var callerRole = principal.FindFirstValue(ClaimTypes.Role);
+            if (!string.Equals(callerRole, SafirRoles.DsiAdmin, StringComparison.OrdinalIgnoreCase))
+                return Results.Forbid();
+
+            if (!SafirRoles.All.Contains(req.Role))
+                return Results.BadRequest(new { error = "Rôle invalide." });
+
+            var tenant = await db.Tenants.FindAsync([tenantId], ct);
+            if (tenant is null) return Results.NotFound(new { error = "Entreprise introuvable." });
+
+            var normalizedEmail = req.Email.Trim().ToLowerInvariant();
+            if (await db.Users.AnyAsync(u => u.Email == normalizedEmail, ct))
+                return Results.Conflict(new { error = "Un compte existe déjà avec cet email." });
+
+            var user = new AppUser(
+                tenant.Id,
+                normalizedEmail,
+                req.FullName,
+                req.PhoneNumber,
+                TokenService.HashPassword(req.Password),
+                req.Role,
+                req.MustChangePassword);
+
+            db.Users.Add(user);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/identity/users/{user.Id}", new { user.Id, user.Email, user.FullName, user.Role, user.TenantId, user.MustChangePassword });
+        }).RequireAuthorization();
+
         group.MapGet("/users", async (ClaimsPrincipal principal, IdentityDbContext db, CancellationToken ct) =>
         {
             var role = principal.FindFirstValue(ClaimTypes.Role);

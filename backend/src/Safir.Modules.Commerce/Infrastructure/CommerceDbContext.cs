@@ -13,6 +13,8 @@ public sealed class CommerceDbContext(DbContextOptions<CommerceDbContext> option
     public DbSet<PickupOrder> PickupOrders => Set<PickupOrder>();
     public DbSet<DeliveryNote> DeliveryNotes => Set<DeliveryNote>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<DistributorPayment> Payments => Set<DistributorPayment>();
+    public DbSet<CreditNoteRebate> Rebates => Set<CreditNoteRebate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -92,6 +94,26 @@ public sealed class CommerceDbContext(DbContextOptions<CommerceDbContext> option
             b.HasKey(x => x.Id);
             b.HasIndex(x => x.InvoiceNumber).IsUnique();
             b.Property(x => x.InvoiceNumber).HasMaxLength(60).IsRequired();
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        });
+
+        modelBuilder.Entity<DistributorPayment>(b =>
+        {
+            b.ToTable("distributor_payments");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => x.PaymentNumber).IsUnique();
+            b.Property(x => x.PaymentNumber).HasMaxLength(60).IsRequired();
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
+        });
+
+        modelBuilder.Entity<CreditNoteRebate>(b =>
+        {
+            b.ToTable("credit_note_rebates");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => x.RebateNumber).IsUnique();
+            b.Property(x => x.RebateNumber).HasMaxLength(60).IsRequired();
             b.Property(x => x.Amount).HasPrecision(18, 2);
             b.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
         });

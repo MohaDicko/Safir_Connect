@@ -7,8 +7,20 @@ export type SafirRole =
   | "FLEET_DRIVER"
   | "DSI_ADMIN";
 
+export interface CompanyPartner {
+  id: string;
+  name: string;
+  type: "FACTORY" | "DISTRIBUTOR" | "SHIPPER" | "CARRIER";
+  countryCode: string;
+  currencyCode: string;
+  integrationMode?: "PORTAL" | "FILE_EXPORT" | "API_SAP_BTP";
+  authorizedFactories?: string[];
+  status?: "ACTIVE" | "PENDING_KYC" | "SUSPENDED";
+}
+
 export interface ManagedActor {
   id: string;
+  companyId?: string;
   fullName: string;
   email: string;
   organizationName: string;
@@ -86,7 +98,40 @@ export interface Invoice {
   issuedAt: string;
 }
 
+export interface CommercePayment {
+  id: string;
+  paymentNumber: string;
+  purchaseOrderNumber?: string;
+  distributorName: string;
+  factoryName: string;
+  amount: number;
+  currencyCode: string;
+  paymentMethod: "BANK_TRANSFER" | "MOBILE_MONEY" | "CHEQUE";
+  status: "CONFIRMED" | "PENDING";
+  paidAt: string;
+}
+
+export interface CommerceRebate {
+  id: string;
+  rebateNumber: string;
+  factoryName: string;
+  distributorName: string;
+  periodLabel: string;
+  reason: string;
+  amount: number;
+  currencyCode: string;
+  issuedAt: string;
+}
+
 export type LogisticsVector = "DryFreight" | "FuelTanker" | "Container";
+export type ProductCategory =
+  | "CEMENT"
+  | "STEEL"
+  | "FLOUR"
+  | "OIL"
+  | "FUEL"
+  | "CONTAINER"
+  | "OTHER";
 export type MissionStatus =
   | "Assigned"
   | "EnRouteToOrigin"
@@ -102,6 +147,7 @@ export interface TransportRequest {
   sourceType: "Direct" | "SafirCommerce";
   sourceReferenceNumber?: string;
   vector: LogisticsVector;
+  productCategory: ProductCategory;
   originCountryCode: string;
   originCity: string;
   destinationCountryCode: string;
@@ -119,12 +165,38 @@ export interface Quotation {
   transportRequestId: string;
   carrierName: string;
   vehicleLabel: string;
+  vehiclePlateNumber: string;
+  hasGpsTracker: boolean;
+  proposedQuantityTons: number;
   proposedPrice: number;
   currencyCode: string;
   estimatedTransitHours: number;
   carrierRating: number;
   rankingScore: number;
   status: "Submitted" | "Selected" | "Rejected";
+}
+
+export interface TransportInvoice {
+  id: string;
+  invoiceNumber: string;
+  transportOrderNumber: string;
+  shipperName: string;
+  carrierName: string;
+  amount: number;
+  currencyCode: string;
+  status: "ISSUED" | "PAID";
+  issuedAt: string;
+}
+
+export interface TransportPayment {
+  id: string;
+  paymentNumber: string;
+  transportOrderNumber: string;
+  carrierName: string;
+  paymentType: "ADVANCE_40" | "BALANCE_60" | "FULL";
+  amount: number;
+  currencyCode: string;
+  paidAt: string;
 }
 
 export interface TransportOrder {

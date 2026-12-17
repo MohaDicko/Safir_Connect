@@ -3,8 +3,10 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BadgePercent,
   CheckCircle2,
   ClipboardList,
+  CreditCard,
   Factory,
   FileSpreadsheet,
   Package,
@@ -18,9 +20,9 @@ import { SafirShell } from "@/components/SafirShell";
 import { useAuth } from "@/lib/auth-context";
 import { invoiceStatusLabels, poStatusLabels, translations } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
-import { PickupOrderStatus } from "@/lib/types";
+import { CommercePayment, PickupOrderStatus } from "@/lib/types";
 
-type TabKey = "orders" | "pickups" | "deliveries" | "invoices";
+type TabKey = "orders" | "pickups" | "deliveries" | "invoices" | "payments" | "rebates";
 
 export default function CommercePage() {
   const router = useRouter();
@@ -32,8 +34,12 @@ export default function CommercePage() {
     pickupOrders,
     deliveryNotes,
     invoices,
+    commercePayments,
+    commerceRebates,
     createPurchaseOrder,
     updatePurchaseOrder,
+    createCommercePayment,
+    createCommerceRebate,
     factoryEmitPickupOrder,
     factoryAdvancePickupStatus,
     requestTransportFromPickup,
@@ -56,6 +62,17 @@ export default function CommercePage() {
 
   const [editingPoId, setEditingPoId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState(40);
+
+  // Phase 2: Paiements & Ristournes
+  const [payFactory, setPayFactory] = useState(authorizedFactories[0] ?? "Cimenterie du Sahel");
+  const [payAmount, setPayAmount] = useState(1500000);
+  const [payMethod, setPayMethod] = useState<CommercePayment["paymentMethod"]>("BANK_TRANSFER");
+  const [payPoRef, setPayPoRef] = useState("");
+
+  const [rebDist, setRebDist] = useState("Bamako Négoce & Distribution");
+  const [rebPeriod, setRebPeriod] = useState("Décembre 2026");
+  const [rebReason, setRebReason] = useState("Ristourne volume mensuel");
+  const [rebAmount, setRebAmount] = useState(350000);
 
   const isFactoryView = user.role === "FACTORY_ADMIN";
   const hasCommerceAccess =
@@ -212,6 +229,20 @@ export default function CommercePage() {
             icon={Receipt}
             label={isFactoryView ? t.tabInvoicesFactory : t.tabInvoicesDist}
             count={invoices.length}
+          />
+          <TabButton
+            active={activeTab === "payments"}
+            onClick={() => setActiveTab("payments")}
+            icon={CreditCard}
+            label={t.tabPayments}
+            count={commercePayments.length}
+          />
+          <TabButton
+            active={activeTab === "rebates"}
+            onClick={() => setActiveTab("rebates")}
+            icon={BadgePercent}
+            label={t.tabRebates}
+            count={commerceRebates.length}
           />
         </div>
 
@@ -452,6 +483,278 @@ export default function CommercePage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {/* Paiements & Avances (Commerce V2) */}
+        {activeTab === "payments" && (
+          <div className="space-y-6">
+            {!isFactoryView && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createCommercePayment({
+                    factoryName: payFactory,
+                    distributorName: user.tenantName,
+                    amount: payAmount,
+                    currencyCode: user.currencyCode || "XOF",
+                    paymentMethod: payMethod,
+                    purchaseOrderNumber: payPoRef,
+                  });
+                  setPayPoRef("");
+                }}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 space-y-4 shadow-sm"
+              >
+                <div className="font-bold text-base flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-[#1260EC]" />
+                  {t.payBtn}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.factoryLabel}</label>
+                    <select
+                      value={payFactory}
+                      onChange={(e) => setPayFactory(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                    >
+                      {authorizedFactories.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.paymentAmountLabel}</label>
+                    <input
+                      type="number"
+                      min={1000}
+                      value={payAmount}
+                      onChange={(e) => setPayAmount(Number(e.target.value))}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.paymentMethodLabel}</label>
+                    <select
+                      value={payMethod}
+                      onChange={(e) => setPayMethod(e.target.value as CommercePayment["paymentMethod"])}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                    >
+                      <option value="BANK_TRANSFER">{lang === "FR" ? "Virement bancaire" : "Bank Transfer"}</option>
+                      <option value="CHEQUE">{lang === "FR" ? "Chèque" : "Cheque"}</option>
+                      <option value="MOBILE_MONEY">Mobile Money</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.optionalPoRefLabel}</label>
+                    <input
+                      value={payPoRef}
+                      onChange={(e) => setPayPoRef(e.target.value)}
+                      placeholder="Ex: BC-20261212-1042"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-[#1260EC] text-white text-sm font-semibold hover:bg-[#0e4ec2] transition"
+                  >
+                    {t.submitPaymentBtn}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {(isFactoryView || user.role === "DSI_ADMIN") && (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
+                <div className="font-bold text-sm mb-3">{t.balancePerDistTitle}</div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                  {(() => {
+                    const distName = "Bamako Négoce & Distribution";
+                    const billed = invoices.reduce((acc, i) => acc + i.amount, 0);
+                    const paid = commercePayments.reduce((acc, p) => acc + p.amount, 0);
+                    const rebated = commerceRebates.reduce((acc, r) => acc + r.amount, 0);
+                    const balance = Math.max(0, billed - paid - rebated);
+                    return (
+                      <>
+                        <div className="rounded-xl border border-[var(--border)] p-3.5">
+                          <div className="text-xs text-slate-400">{distName} · {t.totalBilled}</div>
+                          <div className="text-lg font-extrabold mt-1">{billed.toLocaleString("fr-FR")} XOF</div>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border)] p-3.5">
+                          <div className="text-xs text-slate-400">{t.totalPaid}</div>
+                          <div className="text-lg font-extrabold text-emerald-600 mt-1">{paid.toLocaleString("fr-FR")} XOF</div>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border)] p-3.5">
+                          <div className="text-xs text-slate-400">{t.totalRebates}</div>
+                          <div className="text-lg font-extrabold text-[#1260EC] mt-1">{rebated.toLocaleString("fr-FR")} XOF</div>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border)] p-3.5">
+                          <div className="text-xs text-slate-400">{t.netBalance}</div>
+                          <div className="text-lg font-extrabold text-[#F7931E] mt-1">{balance.toLocaleString("fr-FR")} XOF</div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 dark:bg-[#0A1F44] text-xs uppercase text-slate-500 dark:text-slate-300 border-b border-[var(--border)]">
+                    <tr>
+                      <th className="px-5 py-3.5">N° Paiement</th>
+                      <th className="px-5 py-3.5">{t.colFactory}</th>
+                      <th className="px-5 py-3.5">{lang === "FR" ? "Distributeur" : "Distributor"}</th>
+                      <th className="px-5 py-3.5">{t.colPoRef}</th>
+                      <th className="px-5 py-3.5">{t.paymentMethodLabel}</th>
+                      <th className="px-5 py-3.5">{t.colAmount}</th>
+                      <th className="px-5 py-3.5">{t.colStatus}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {commercePayments.map((pay) => (
+                      <tr key={pay.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
+                        <td className="px-5 py-4 font-semibold text-[#1260EC]">{pay.paymentNumber}</td>
+                        <td className="px-5 py-4">{pay.factoryName}</td>
+                        <td className="px-5 py-4">{pay.distributorName}</td>
+                        <td className="px-5 py-4 text-xs">
+                          {pay.purchaseOrderNumber ? (
+                            <span className="font-semibold">{pay.purchaseOrderNumber}</span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#1260EC] font-semibold">
+                              {lang === "FR" ? "Avance libre" : "Free advance"}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-xs">{pay.paymentMethod}</td>
+                        <td className="px-5 py-4 font-bold">
+                          {pay.amount.toLocaleString("fr-FR")} {pay.currencyCode}
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600">
+                            {pay.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Ristournes / Avoirs (Commerce V2) */}
+        {activeTab === "rebates" && (
+          <div className="space-y-6">
+            {(isFactoryView || user.role === "DSI_ADMIN") && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createCommerceRebate({
+                    factoryName: user.role === "FACTORY_ADMIN" ? user.tenantName : "Cimenterie du Sahel",
+                    distributorName: rebDist,
+                    periodLabel: rebPeriod,
+                    reason: rebReason,
+                    amount: rebAmount,
+                    currencyCode: user.currencyCode || "XOF",
+                  });
+                }}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 space-y-4 shadow-sm"
+              >
+                <div className="font-bold text-base flex items-center gap-2">
+                  <BadgePercent className="h-4 w-4 text-[#F7931E]" />
+                  {t.issueRebateBtn}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">
+                      {lang === "FR" ? "Distributeur" : "Distributor"}
+                    </label>
+                    <input
+                      value={rebDist}
+                      onChange={(e) => setRebDist(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.rebatePeriodLabel}</label>
+                    <input
+                      value={rebPeriod}
+                      onChange={(e) => setRebPeriod(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.rebateReasonLabel}</label>
+                    <input
+                      value={rebReason}
+                      onChange={(e) => setRebReason(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">{t.rebateAmountLabel}</label>
+                    <input
+                      type="number"
+                      min={1000}
+                      value={rebAmount}
+                      onChange={(e) => setRebAmount(Number(e.target.value))}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-[#F7931E] text-white text-sm font-semibold hover:bg-[#e08212] transition"
+                  >
+                    {t.submitRebateBtn}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 dark:bg-[#0A1F44] text-xs uppercase text-slate-500 dark:text-slate-300 border-b border-[var(--border)]">
+                    <tr>
+                      <th className="px-5 py-3.5">N° Avoir</th>
+                      <th className="px-5 py-3.5">{t.colFactory}</th>
+                      <th className="px-5 py-3.5">{lang === "FR" ? "Distributeur" : "Distributor"}</th>
+                      <th className="px-5 py-3.5">{lang === "FR" ? "Période" : "Period"}</th>
+                      <th className="px-5 py-3.5">{t.rebateReasonLabel}</th>
+                      <th className="px-5 py-3.5">{t.colAmount}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {commerceRebates.map((reb) => (
+                      <tr key={reb.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
+                        <td className="px-5 py-4 font-semibold text-[#1260EC]">{reb.rebateNumber}</td>
+                        <td className="px-5 py-4">{reb.factoryName}</td>
+                        <td className="px-5 py-4">{reb.distributorName}</td>
+                        <td className="px-5 py-4">{reb.periodLabel}</td>
+                        <td className="px-5 py-4 text-slate-500">{reb.reason}</td>
+                        <td className="px-5 py-4 font-bold text-emerald-600">
+                          -{reb.amount.toLocaleString("fr-FR")} {reb.currencyCode}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

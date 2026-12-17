@@ -1,4 +1,4 @@
-import { LogisticsVector, MissionStatus, SafirRole } from "./types";
+import { LogisticsVector, MissionStatus, ProductCategory, SafirRole } from "./types";
 
 export type Lang = "FR" | "EN";
 
@@ -15,6 +15,22 @@ export const vectorLabels: Record<LogisticsVector, { FR: string; EN: string }> =
   DryFreight: { FR: "Fret Sec", EN: "Dry Freight" },
   FuelTanker: { FR: "Citerne Hydrocarbures", EN: "Fuel Tanker" },
   Container: { FR: "Conteneur", EN: "Container" },
+};
+
+export const productCategoryLabels: Record<ProductCategory, { FR: string; EN: string }> = {
+  CEMENT: { FR: "Ciment", EN: "Cement" },
+  STEEL: { FR: "Fer / Acier", EN: "Steel / Rebar" },
+  FLOUR: { FR: "Farine / Céréales", EN: "Flour / Grain" },
+  OIL: { FR: "Huile alimentaire", EN: "Edible Oil" },
+  FUEL: { FR: "Hydrocarbures", EN: "Fuel / Hydrocarbons" },
+  CONTAINER: { FR: "Conteneur / Marchandises", EN: "Container / General Cargo" },
+  OTHER: { FR: "Autre produit", EN: "Other Cargo" },
+};
+
+export const integrationModeLabels: Record<"PORTAL" | "FILE_EXPORT" | "API_SAP_BTP", { FR: string; EN: string }> = {
+  PORTAL: { FR: "Portail Web Safir", EN: "Safir Web Portal" },
+  FILE_EXPORT: { FR: "Export Fichier (CSV / Excel)", EN: "File Export (CSV / Excel)" },
+  API_SAP_BTP: { FR: "API SAP BTP (S/4HANA / B1)", EN: "SAP BTP API (S/4HANA / B1)" },
 };
 
 export const poStatusLabels: Record<string, { FR: string; EN: string }> = {
@@ -142,6 +158,45 @@ export const translations = {
       "Règle RBAC Chauffeur Flotte : La bourse de fret et les tarifs financiers sont masqués. Vous ne voyez que vos feuilles de route affectées.",
     agreedAmount: "Montant convenu",
     locationMilestoneLabel: "Position / Jalon",
+    // Phase 2 - Admin
+    tabCompanies: "Entreprises Partenaires",
+    tabUsers: "Utilisateurs",
+    createCompanyBtn: "Créer une entreprise",
+    companyTypeLabel: "Type d'entreprise",
+    integrationModeLabel: "Mode d'intégration Usine",
+    selectCompanyLabel: "Entreprise de rattachement",
+    // Phase 2 - Commerce V2
+    tabPayments: "Paiements & Avances",
+    tabRebates: "Ristournes / Avoirs",
+    payBtn: "Effectuer un paiement",
+    paymentAmountLabel: "Montant payé",
+    paymentMethodLabel: "Mode de paiement",
+    optionalPoRefLabel: "Référence BC (optionnel — vide = avance libre)",
+    submitPaymentBtn: "Enregistrer le paiement",
+    balancePerDistTitle: "Situation / Solde par Distributeur",
+    totalBilled: "Total facturé",
+    totalPaid: "Total payé",
+    totalRebates: "Total avoirs",
+    netBalance: "Solde net dû",
+    issueRebateBtn: "Émettre une ristourne / avoir",
+    rebatePeriodLabel: "Période (ex: Décembre 2026)",
+    rebateReasonLabel: "Motif de l'avoir",
+    rebateAmountLabel: "Montant de l'avoir",
+    submitRebateBtn: "Émettre l'avoir",
+    // Phase 2 - Transport V2
+    productCategoryLabel: "Catégorie de produit",
+    plateNumberLabel: "Immatriculation",
+    gpsTrackerLabel: "Traceur GPS",
+    proposedTonsLabel: "Tonnage proposé (t)",
+    yesLabel: "Oui",
+    noLabel: "Non",
+    quoteDetailsTitle: "Détails de l'offre & Scoring",
+    viewModeTable: "Vue Tableau",
+    viewModeGraph: "Vue Graphique Corridor",
+    tabCarrierOrders: "Bons de Commande Transport",
+    tabCarrierDeliveries: "Livraisons",
+    tabCarrierInvoices: "Factures Transport",
+    tabCarrierPayments: "Paiements / Avances",
   },
   EN: {
     // Login
@@ -246,5 +301,44 @@ export const translations = {
       "Fleet Driver RBAC Rule: Freight marketplace and pricing are hidden. You only see your assigned trip sheets.",
     agreedAmount: "Agreed Rate",
     locationMilestoneLabel: "Location / Milestone",
+    // Phase 2 - Admin
+    tabCompanies: "Partner Companies",
+    tabUsers: "Users",
+    createCompanyBtn: "Create Company",
+    companyTypeLabel: "Company Type",
+    integrationModeLabel: "Factory Integration Mode",
+    selectCompanyLabel: "Parent Company",
+    // Phase 2 - Commerce V2
+    tabPayments: "Payments & Advances",
+    tabRebates: "Rebates / Credit Notes",
+    payBtn: "Make a Payment",
+    paymentAmountLabel: "Amount Paid",
+    paymentMethodLabel: "Payment Method",
+    optionalPoRefLabel: "PO Reference (optional — blank = free advance)",
+    submitPaymentBtn: "Record Payment",
+    balancePerDistTitle: "Balance by Distributor",
+    totalBilled: "Total Billed",
+    totalPaid: "Total Paid",
+    totalRebates: "Total Rebates",
+    netBalance: "Net Balance Due",
+    issueRebateBtn: "Issue Rebate / Credit Note",
+    rebatePeriodLabel: "Period (e.g. December 2026)",
+    rebateReasonLabel: "Reason",
+    rebateAmountLabel: "Credit Note Amount",
+    submitRebateBtn: "Issue Credit Note",
+    // Phase 2 - Transport V2
+    productCategoryLabel: "Product Category",
+    plateNumberLabel: "License Plate",
+    gpsTrackerLabel: "GPS Tracker",
+    proposedTonsLabel: "Proposed Weight (t)",
+    yesLabel: "Yes",
+    noLabel: "No",
+    quoteDetailsTitle: "Offer Details & Scoring",
+    viewModeTable: "Table View",
+    viewModeGraph: "Corridor Graph View",
+    tabCarrierOrders: "Transport Orders (BCT)",
+    tabCarrierDeliveries: "Deliveries",
+    tabCarrierInvoices: "Transport Invoices",
+    tabCarrierPayments: "Payments / Advances",
   },
 } as const;

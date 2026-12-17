@@ -264,3 +264,77 @@ public sealed class Invoice : Entity
         CurrencyCode = currencyCode.ToUpperInvariant();
     }
 }
+
+/// <summary>
+/// Paiement effectué par un distributeur (lié à un BC ou avance libre sans référence BC).
+/// </summary>
+public sealed class DistributorPayment : Entity
+{
+    public string PaymentNumber { get; private set; } = string.Empty;
+    public Guid? PurchaseOrderId { get; private set; }
+    public string? PurchaseOrderNumber { get; private set; }
+    public Guid FactoryId { get; private set; }
+    public Guid DistributorId { get; private set; }
+    public decimal Amount { get; private set; }
+    public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
+    public string PaymentMethod { get; private set; } = "BANK_TRANSFER";
+    public string Status { get; private set; } = "CONFIRMED";
+    public DateTime PaidAtUtc { get; private set; } = DateTime.UtcNow;
+
+    private DistributorPayment() { }
+
+    public DistributorPayment(
+        string paymentNumber,
+        Guid factoryId,
+        Guid distributorId,
+        decimal amount,
+        string currencyCode,
+        string paymentMethod,
+        Guid? purchaseOrderId = null,
+        string? purchaseOrderNumber = null)
+    {
+        PaymentNumber = paymentNumber;
+        FactoryId = factoryId;
+        DistributorId = distributorId;
+        Amount = amount;
+        CurrencyCode = currencyCode.ToUpperInvariant();
+        PaymentMethod = paymentMethod.ToUpperInvariant();
+        PurchaseOrderId = purchaseOrderId;
+        PurchaseOrderNumber = purchaseOrderNumber;
+    }
+}
+
+/// <summary>
+/// Ristourne / Avoir émis par l'usine au profit d'un distributeur (fin de mois).
+/// </summary>
+public sealed class CreditNoteRebate : Entity
+{
+    public string RebateNumber { get; private set; } = string.Empty;
+    public Guid FactoryId { get; private set; }
+    public Guid DistributorId { get; private set; }
+    public string PeriodLabel { get; private set; } = string.Empty;
+    public string Reason { get; private set; } = string.Empty;
+    public decimal Amount { get; private set; }
+    public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
+    public DateTime IssuedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    private CreditNoteRebate() { }
+
+    public CreditNoteRebate(
+        string rebateNumber,
+        Guid factoryId,
+        Guid distributorId,
+        string periodLabel,
+        string reason,
+        decimal amount,
+        string currencyCode = Money.DefaultCurrency)
+    {
+        RebateNumber = rebateNumber;
+        FactoryId = factoryId;
+        DistributorId = distributorId;
+        PeriodLabel = periodLabel;
+        Reason = reason;
+        Amount = amount;
+        CurrencyCode = currencyCode.ToUpperInvariant();
+    }
+}

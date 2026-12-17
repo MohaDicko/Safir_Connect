@@ -111,6 +111,7 @@ public sealed class TransportRequest : Entity
     public Guid? SourceReferenceId { get; private set; }
     public string? SourceReferenceNumber { get; private set; }
     public LogisticsVector Vector { get; private set; } = LogisticsVector.DryFreight;
+    public string ProductCategory { get; private set; } = "OTHER";
 
     public string OriginCountryCode { get; private set; } = "ML";
     public string OriginCity { get; private set; } = string.Empty;
@@ -138,13 +139,15 @@ public sealed class TransportRequest : Entity
         string cargoDescription,
         string currencyCode = Money.DefaultCurrency,
         Guid? sourceReferenceId = null,
-        string? sourceReferenceNumber = null)
+        string? sourceReferenceNumber = null,
+        string productCategory = "OTHER")
     {
         RequestNumber = requestNumber;
         ShipperId = shipperId;
         ShipperName = shipperName;
         SourceType = sourceType;
         Vector = vector;
+        ProductCategory = productCategory.ToUpperInvariant();
         OriginCountryCode = originCountryCode.ToUpperInvariant();
         OriginCity = originCity;
         DestinationCountryCode = destinationCountryCode.ToUpperInvariant();
@@ -172,6 +175,9 @@ public sealed class Quotation : Entity
     public Guid CarrierId { get; private set; }
     public string CarrierName { get; private set; } = string.Empty;
     public Guid? ProposedVehicleId { get; private set; }
+    public string VehiclePlateNumber { get; private set; } = string.Empty;
+    public bool HasGpsTracker { get; private set; }
+    public decimal ProposedQuantityTons { get; private set; }
     public decimal ProposedPrice { get; private set; }
     public string CurrencyCode { get; private set; } = Money.DefaultCurrency;
     public int EstimatedTransitHours { get; private set; }
@@ -191,12 +197,18 @@ public sealed class Quotation : Entity
         string currencyCode,
         int estimatedTransitHours,
         decimal carrierRatingSnapshot,
-        string? notes = null)
+        string? notes = null,
+        string vehiclePlateNumber = "",
+        bool hasGpsTracker = false,
+        decimal proposedQuantityTons = 0m)
     {
         TransportRequestId = transportRequestId;
         CarrierId = carrierId;
         CarrierName = carrierName;
         ProposedVehicleId = proposedVehicleId;
+        VehiclePlateNumber = vehiclePlateNumber;
+        HasGpsTracker = hasGpsTracker;
+        ProposedQuantityTons = proposedQuantityTons;
         ProposedPrice = proposedPrice;
         CurrencyCode = currencyCode.ToUpperInvariant();
         EstimatedTransitHours = estimatedTransitHours;

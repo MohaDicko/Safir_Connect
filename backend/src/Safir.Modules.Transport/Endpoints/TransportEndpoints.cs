@@ -26,14 +26,18 @@ public static class TransportEndpoints
         string DestinationCity,
         decimal WeightTons,
         string CargoDescription,
-        string CurrencyCode = Money.DefaultCurrency);
+        string CurrencyCode = Money.DefaultCurrency,
+        string ProductCategory = "OTHER");
 
     public sealed record SubmitQuotationDto(
         Guid CarrierId,
         Guid? ProposedVehicleId,
         decimal ProposedPrice,
         int EstimatedTransitHours,
-        string? Notes);
+        string? Notes,
+        string VehiclePlateNumber = "",
+        bool HasGpsTracker = false,
+        decimal ProposedQuantityTons = 0m);
 
     public sealed record UpdateMissionStatusDto(
         MissionStatus Status,
@@ -98,7 +102,10 @@ public static class TransportEndpoints
                 req.DestinationCity,
                 req.WeightTons,
                 req.CargoDescription,
-                req.CurrencyCode);
+                req.CurrencyCode,
+                null,
+                null,
+                req.ProductCategory);
 
             db.TransportRequests.Add(transportRequest);
             await db.SaveChangesAsync(ct);
@@ -130,7 +137,10 @@ public static class TransportEndpoints
                 request.CurrencyCode,
                 req.EstimatedTransitHours,
                 carrier.Rating,
-                req.Notes);
+                req.Notes,
+                req.VehiclePlateNumber,
+                req.HasGpsTracker,
+                req.ProposedQuantityTons);
 
             db.Quotations.Add(quotation);
             await db.SaveChangesAsync(ct);
