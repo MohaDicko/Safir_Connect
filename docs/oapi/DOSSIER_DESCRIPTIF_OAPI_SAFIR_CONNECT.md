@@ -1,0 +1,56 @@
+# Dossier Descriptif Technique & Fonctionnel — Safir Connect
+**Objet :** Dossier de présentation pour dépôt de protection intellectuelle (OAPI)  
+**Éditeur :** Safir Consulting  
+**Date :** 17 décembre 2026  
+
+---
+
+## 1. Présentation Générale du Logiciel
+**Safir Connect** est une plateforme logicielle B2B unifiée (Web & PWA) dédiée à la digitalisation des chaînes d'approvisionnement industrielles et logistiques en Afrique de l'Ouest et à l'international. Elle interconnecte en temps réel quatre catégories d'acteurs :
+1. **Sites Industriels / Usines** (cimenteries, minoteries, aciéries, dépôts pétroliers)
+2. **Distributeurs Agréés** (négociants, grossistes)
+3. **Donneurs d'Ordre / Chargeurs** (importateurs, miniers, commerçants)
+4. **Transporteurs / Armateurs & Chauffeurs** (flottes et propriétaires-chauffeurs)
+
+Sous la gouvernance centrale de **Safir (Tour de Contrôle DSI)**.
+
+---
+
+## 2. Architecture Technique
+- **Frontend** : Application Web & Progressive Web App (PWA) développée en **Next.js 16 (React 19, TypeScript, Tailwind CSS)**, bilingue **Français / Anglais**, intégrant une carte interactive **Leaflet / OpenStreetMap** pour le suivi des corridors.
+- **Backend** : API modulaire en **.NET 10 (C#)** structurée en monolithe modulaire (Domain-Driven Design) avec **Entity Framework Core**, **PostgreSQL**, **SignalR** (temps réel) et **MediatR** (événements d'intégration inter-modules) :
+  - `Safir.Modules.Identity` : Authentification JWT, RBAC strict, gestion des entreprises partenaires et multi-utilisateurs.
+  - `Safir.Modules.Commerce` : Commandes, bons d'enlèvement, bons de livraison, factures, paiements, ristournes/avoirs et calcul de soldes.
+  - `Safir.Modules.Transport` : Bourse de fret multi-vectorielle, quotations à enchères scellées, scoring multicritère, attribution partielle multi-camions, suivi GPS/jalons, facturation et avances transporteur.
+  - `Safir.Modules.Integrations` : Connecteurs ERP (SAP BTP / S/4HANA / Business One, export fichiers CSV/Excel).
+
+---
+
+## 3. Modules Fonctionnels Protégés
+
+### 3.1 Gouvernance & Tour de Contrôle (`DSI_ADMIN`)
+- Gestion séparée des **Entreprises Partenaires** et des **Comptes Utilisateurs** (plusieurs comptes rattachés à une même entreprise).
+- Paramétrage du mode d'intégration par usine : `PORTAL`, `FILE_EXPORT`, `API_SAP_BTP`.
+- Validation KYC et habilitation des distributeurs par usine.
+
+### 3.2 Safir Commerce (Usine ↔ Distributeur)
+- **Bons de Commande (BC)** avec sélection du catalogue produit par usine et création dynamique de nouveaux produits.
+- **Bons d'Enlèvement (BE)**, suivi de passage guérite usine, **Bordereaux de Livraison (BL)** et **Factures Fournisseurs**.
+- **Paiements & Avances** (référencés à un BC ou avances libres) avec calcul automatique du **solde net dû par distributeur**.
+- **Ristournes / Avoirs** de fin de mois émis par l'usine.
+- **Tableau de bord Usine & Export CSV** compatible ERP.
+
+### 3.3 Safir Transport (Donneur d'Ordre ↔ Transporteur)
+- Publication de besoins de fret multi-vecteurs (`Fret Sec`, `Citerne Hydrocarbures`, `Conteneur`) et par **catégorie de produit** (`Ciment`, `Fer/Acier`, `Farine`, `Huile`, `Hydrocarbures`, `Conteneur`).
+- **Enchères scellées & Cockpit de Scoring** : classement automatique pondéré (Prix 60%, Note Transporteur 25%, Délai 15%) avec détail de plaque d'immatriculation, présence de traceur GPS (`Oui / Non`) et **attribution partielle de tonnage**.
+- **Passerelle Commerce → Transport** : transformation directe d'un Bon d'Enlèvement ouvert en appel d'offres fret.
+- **Suivi Missions en Temps Réel** : double vue **Tableau** et **Carte Interactive Corridor (GPS / Jalons)**.
+- **Portail Transporteur** : Bons de Commande Transport (BCT), Livraisons, Factures Transport et Paiements / Avances (`40%` / `60%`).
+- **Isolation RBAC Chauffeur Flotte (`FLEET_DRIVER`)** : accès strictement limité aux feuilles de route affectées sans exposition des tarifs.
+
+---
+
+## 4. Dispositif de Qualité & Tests Automatisés
+- Suite backend **xUnit + `WebApplicationFactory`** (tests unitaires domaine + tests d'intégration API bout en bout).
+- Suite frontend **Playwright E2E** couvrant tous les portails et règles RBAC.
+- Pipeline **CI GitHub Actions** exécuté automatiquement à chaque évolution.

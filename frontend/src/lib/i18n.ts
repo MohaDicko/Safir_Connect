@@ -197,6 +197,8 @@ export const translations = {
     tabCarrierDeliveries: "Livraisons",
     tabCarrierInvoices: "Factures Transport",
     tabCarrierPayments: "Paiements / Avances",
+    tabFactoryReporting: "Tableau de Bord & Export",
+    exportCsvBtn: "Exporter CSV (Commandes BC)",
   },
   EN: {
     // Login
@@ -340,5 +342,7 @@ export const translations = {
     tabCarrierDeliveries: "Deliveries",
     tabCarrierInvoices: "Transport Invoices",
     tabCarrierPayments: "Payments / Advances",
+    tabFactoryReporting: "Dashboard & CSV Export",
+    exportCsvBtn: "Export CSV (Purchase Orders)",
   },
 } as const;

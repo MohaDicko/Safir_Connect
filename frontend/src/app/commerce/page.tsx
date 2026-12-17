@@ -4,9 +4,11 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BadgePercent,
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   CreditCard,
+  Download,
   Factory,
   FileSpreadsheet,
   Package,
@@ -22,7 +24,7 @@ import { invoiceStatusLabels, poStatusLabels, translations } from "@/lib/i18n";
 import { useStore } from "@/lib/store-context";
 import { CommercePayment, PickupOrderStatus } from "@/lib/types";
 
-type TabKey = "orders" | "pickups" | "deliveries" | "invoices" | "payments" | "rebates";
+type TabKey = "orders" | "pickups" | "deliveries" | "invoices" | "payments" | "rebates" | "reporting";
 
 export default function CommercePage() {
   const router = useRouter();
@@ -120,6 +122,28 @@ export default function CommercePage() {
   const handleFindTruck = (pickupId: string) => {
     requestTransportFromPickup(pickupId);
     router.push("/transport");
+  };
+
+  const handleExportOrdersCsv = () => {
+    const header = ["N° Commande", "Usine", "Distributeur", "Produit", "Tonnage (t)", "Montant", "Devise", "Statut"];
+    const rows = purchaseOrders.map((po) => [
+      po.orderNumber,
+      po.factoryName,
+      po.distributorName,
+      po.productName,
+      String(po.quantityTons),
+      String(po.totalAmount),
+      po.currencyCode,
+      po.status,
+    ]);
+    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `safir-commerce-bc-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -293,6 +317,15 @@ export default function CommercePage() {
             label={t.tabRebates}
             count={commerceRebates.length}
           />
+          {(isFactoryView || user.role === "DSI_ADMIN") && (
+            <TabButton
+              active={activeTab === "reporting"}
+              onClick={() => setActiveTab("reporting")}
+              icon={BarChart3}
+              label={t.tabFactoryReporting}
+              count={purchaseOrders.length}
+            />
+          )}
         </div>
 
         {/* Contenu onglets — Tableaux spacieux */}
@@ -805,6 +838,97 @@ export default function CommercePage() {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Tableau de Bord & Export CSV Usine */}
+        {activeTab === "reporting" && (isFactoryView || user.role === "DSI_ADMIN") && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold">{t.tabFactoryReporting}</h2>
+                <p className="text-xs text-slate-500">
+                  {lang === "FR"
+                    ? "Synthèse des volumes commandés, encaissements, avoirs et export ERP/CSV."
+                    : "Summary of ordered volumes, collections, credit notes and ERP/CSV export."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExportOrdersCsv}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1260EC] text-white text-xs font-semibold hover:bg-[#0e4ec2] transition shadow-sm"
+              >
+                <Download className="h-4 w-4" />
+                {t.exportCsvBtn}
+              </button>
+            </div>
+
+            {(() => {
+              const totalTons = purchaseOrders.reduce((acc, p) => acc + p.quantityTons, 0);
+              const totalBilled = invoices.reduce((acc, i) => acc + i.amount, 0);
+              const totalPaid = commercePayments.reduce((acc, p) => acc + p.amount, 0);
+              const totalRebates = commerceRebates.reduce((acc, r) => acc + r.amount, 0);
+              const netDue = Math.max(0, totalBilled - totalPaid - totalRebates);
+
+              const byProduct = Object.entries(
+                purchaseOrders.reduce<Record<string, { tons: number; amount: number }>>((acc, po) => {
+                  if (!acc[po.productName]) acc[po.productName] = { tons: 0, amount: 0 };
+                  acc[po.productName].tons += po.quantityTons;
+                  acc[po.productName].amount += po.totalAmount;
+                  return acc;
+                }, {})
+              ).sort((a, b) => b[1].tons - a[1].tons);
+
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                      <div className="text-xs text-slate-400">{lang === "FR" ? "Volume Commandé" : "Ordered Volume"}</div>
+                      <div className="text-2xl font-extrabold mt-1">{totalTons} t</div>
+                    </div>
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                      <div className="text-xs text-slate-400">{t.totalBilled}</div>
+                      <div className="text-2xl font-extrabold mt-1">{totalBilled.toLocaleString("fr-FR")} XOF</div>
+                    </div>
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                      <div className="text-xs text-slate-400">{t.totalPaid}</div>
+                      <div className="text-2xl font-extrabold text-emerald-600 mt-1">{totalPaid.toLocaleString("fr-FR")} XOF</div>
+                    </div>
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                      <div className="text-xs text-slate-400">{t.netBalance}</div>
+                      <div className="text-2xl font-extrabold text-[#F7931E] mt-1">{netDue.toLocaleString("fr-FR")} XOF</div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-4">
+                    <div className="font-bold text-sm">
+                      {lang === "FR" ? "Répartition des Commandes par Produit" : "Orders Breakdown by Product"}
+                    </div>
+                    <div className="space-y-3">
+                      {byProduct.map(([prod, stats]) => {
+                        const pct = totalTons > 0 ? Math.round((stats.tons / totalTons) * 100) : 0;
+                        return (
+                          <div key={prod} className="space-y-1">
+                            <div className="flex justify-between text-xs font-semibold">
+                              <span>{prod}</span>
+                              <span>
+                                {stats.tons} t ({pct}%) · {stats.amount.toLocaleString("fr-FR")} XOF
+                              </span>
+                            </div>
+                            <div className="h-2.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-[#1260EC] rounded-full"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
       </div>

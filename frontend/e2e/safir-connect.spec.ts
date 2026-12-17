@@ -63,6 +63,10 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await page.getByRole("button", { name: /Ristournes \/ Avoirs/i }).click();
     await page.getByRole("button", { name: /Émettre l'avoir/i }).click();
     await expect(page.getByText("Ristourne volume mensuel").first()).toBeVisible();
+
+    await page.getByRole("button", { name: /Tableau de Bord & Export/i }).click();
+    await expect(page.getByRole("button", { name: /Exporter CSV/i })).toBeVisible();
+    await expect(page.getByText("Répartition des Commandes par Produit")).toBeVisible();
   });
 
   test("4. Safir Transport V2 (/transport) — Catégorie, Détails Offre, Vue Graphique/Tableau & Onglets Transporteur", async ({ page }) => {
