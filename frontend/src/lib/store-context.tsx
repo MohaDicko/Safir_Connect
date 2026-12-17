@@ -592,6 +592,17 @@ const INITIAL_QUOTES: Quotation[] = [
   },
 ];
 
+function resolveCityCoords(city: string): [number, number] {
+  const c = city.toLowerCase();
+  if (c.includes("dakar") || c.includes("mbao")) return [14.7167, -17.4677];
+  if (c.includes("kayes")) return [14.4469, -11.4443];
+  if (c.includes("ségou") || c.includes("segou")) return [13.4317, -6.2157];
+  if (c.includes("koulikoro")) return [12.8627, -7.5599];
+  if (c.includes("abidjan")) return [5.36, -4.0083];
+  if (c.includes("conakry")) return [9.6412, -13.5784];
+  return [12.6392, -8.0029]; // Bamako par défaut
+}
+
 const INITIAL_ORDERS: TransportOrder[] = [
   {
     id: "bct-1",
@@ -604,6 +615,11 @@ const INITIAL_ORDERS: TransportOrder[] = [
     currencyCode: "XOF",
     missionStatus: "InTransit",
     currentLocationLabel: "À Ségou (Corridor RN1)",
+    hasGpsTracker: true,
+    originCoords: [14.4469, -11.4443],
+    destinationCoords: [12.6392, -8.0029],
+    latitude: 13.4317,
+    longitude: -6.2157,
     updatedAt: "2026-12-12T15:30:00Z",
   },
   {
@@ -1325,6 +1341,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       prev.map((r) => (r.id === transportRequestId ? { ...r, status: "Awarded" } : r))
     );
 
+    const orig = resolveCityCoords(tr.originCity);
+    const dest = resolveCityCoords(tr.destinationCity);
     const newOrder: TransportOrder = {
       id: `bct-${Date.now()}`,
       transportOrderNumber: `BCT-20261213-${Math.floor(100 + Math.random() * 900)}`,
@@ -1336,6 +1354,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       currencyCode: selected.currencyCode,
       missionStatus: "Assigned",
       currentLocationLabel: `Affecté — Départ imminent vers ${tr.originCity}`,
+      hasGpsTracker: selected.hasGpsTracker,
+      originCoords: orig,
+      destinationCoords: dest,
+      latitude: orig[0],
+      longitude: orig[1],
       updatedAt: new Date().toISOString(),
     };
     setTransportOrders((prev) => [newOrder, ...prev]);
@@ -1343,12 +1366,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateMissionStatus = (orderId: string, status: MissionStatus, locationLabel: string) => {
+    const progressByStatus: Record<MissionStatus, number> = {
+      Assigned: 0,
+      EnRouteToOrigin: 0.15,
+      AtLoadingSite: 0.3,
+      Loaded: 0.5,
+      InTransit: 0.78,
+      Delivered: 1,
+    };
+    const ratio = progressByStatus[status] ?? 0.5;
     setTransportOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? { ...o, missionStatus: status, currentLocationLabel: locationLabel, updatedAt: new Date().toISOString() }
-          : o
-      )
+      prev.map((o) => {
+        if (o.id !== orderId) return o;
+        const orig = o.originCoords ?? [14.4469, -11.4443];
+        const dest = o.destinationCoords ?? [12.6392, -8.0029];
+        const lat = Number((orig[0] + (dest[0] - orig[0]) * ratio).toFixed(4));
+        const lng = Number((orig[1] + (dest[1] - orig[1]) * ratio).toFixed(4));
+        return {
+          ...o,
+          missionStatus: status,
+          currentLocationLabel: locationLabel,
+          latitude: lat,
+          longitude: lng,
+          updatedAt: new Date().toISOString(),
+        };
+      })
     );
   };
 

@@ -210,5 +210,10 @@ export interface TransportOrder {
   currencyCode: string;
   missionStatus: MissionStatus;
   currentLocationLabel: string;
+  hasGpsTracker?: boolean;
+  latitude?: number;
+  longitude?: number;
+  originCoords?: [number, number];
+  destinationCoords?: [number, number];
   updatedAt: string;
 }

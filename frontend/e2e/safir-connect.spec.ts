@@ -80,11 +80,13 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await expect(page.getByText("Détails de l'offre & Scoring")).toBeVisible();
     await page.getByRole("button", { name: "Annuler", exact: true }).click();
 
-    // Suivi Missions : bascule Vue Tableau <-> Vue Graphique Corridor
+    // Suivi Missions : bascule Vue Tableau <-> Vue Graphique Corridor (avec carte Leaflet)
     await page.getByRole("button", { name: /Suivi Missions/i }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
     await page.getByRole("button", { name: /Vue Tableau/i }).click();
     await expect(page.locator("table")).toBeVisible();
     await page.getByRole("button", { name: /Vue Graphique Corridor/i }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
 
     // Transporteur : onglets BCT, Livraisons, Factures, Paiements
     await page.locator("aside select").selectOption("CARRIER_FLEET_MANAGER");

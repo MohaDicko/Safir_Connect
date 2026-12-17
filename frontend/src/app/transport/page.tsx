@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Award,
   CheckCircle2,
@@ -36,6 +37,10 @@ type TransportTab =
   | "carrierDeliveries"
   | "carrierInvoices"
   | "carrierPayments";
+
+const CorridorMap = dynamic(() => import("@/components/CorridorMap"), {
+  ssr: false,
+});
 
 export default function TransportPage() {
   const { user, lang } = useAuth();
@@ -734,7 +739,9 @@ export default function TransportPage() {
                 </div>
               </div>
             ) : (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-4">
+              <CorridorMap orders={visibleOrders} lang={lang} />
+              <div className="grid grid-cols-1 gap-4">
               {visibleOrders.map((order) => {
                 const steps: MissionStatus[] = [
                   "Assigned",
@@ -840,6 +847,7 @@ export default function TransportPage() {
                 </div>
                 );
               })}
+            </div>
             </div>
             )}
           </div>
