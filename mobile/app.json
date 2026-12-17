@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Safir Driver",
+    "slug": "safir-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Safir Driver utilise votre position GPS pour mettre à jour le suivi corridor en temps réel.",
+        "NSCameraUsageDescription": "Safir Driver utilise la caméra pour photographier les bordereaux de livraison signés (POD)."
+      }
+    },
+    "android": {
+      "package": "com.safirconsulting.driver",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Autoriser Safir Driver à suivre votre trajet sur le corridor."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Autoriser Safir Driver à photographier le BL/POD signé."
+        }
+      ]
+    ]
+  }
+}
