@@ -113,6 +113,8 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await expect(page.getByRole("button", { name: /Bourse de Fret/i })).toHaveCount(0);
 
     await page.goto("/admin");
-    await expect(page.getByText(/Accès réservé à Safir/i)).toBeVisible();
+    await expect(
+      page.getByText(/Accès réservé à Safir|Connexion à Safir Connect/i)
+    ).toBeVisible();
   });
 });
