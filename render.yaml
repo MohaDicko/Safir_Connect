@@ -1,0 +1,27 @@
+databases:
+  - name: safir-connect-db
+    databaseName: safir_connect
+    user: safir
+    plan: free
+
+services:
+  - type: web
+    name: safir-connect-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: safir-connect-db
+          property: connectionString
+      - key: Jwt__Key
+        generateValue: true
+      - key: Integrations__ApiKey
+        generateValue: true

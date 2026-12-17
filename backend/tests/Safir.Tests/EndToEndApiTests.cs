@@ -350,4 +350,28 @@ public class EndToEndApiTests : IClassFixture<SafirWebApplicationFactory>
         });
         Assert.Equal(HttpStatusCode.Created, advRes.StatusCode);
     }
+
+    [Fact]
+    public async Task Integrations_WhatsAppNotification_SimulatesGracefullyWhenUnconfigured()
+    {
+        using var client = _factory.CreateClient();
+        var (token, _, _) = await RegisterAndLoginAsync(
+            client,
+            $"wa-{Guid.NewGuid():N}@safir.net",
+            SafirRoles.DsiAdmin,
+            "Safir WhatsApp Test",
+            TenantType.PlatformAdmin);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var res = await client.PostAsJsonAsync("/api/integrations/whatsapp/send", new
+        {
+            recipientPhone = "+22370000000",
+            templateName = "mission_assigned",
+            message = "Votre BCT est disponible sur Safir Connect."
+        });
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("SIMULATED", body.GetProperty("status").GetString());
+    }
 }

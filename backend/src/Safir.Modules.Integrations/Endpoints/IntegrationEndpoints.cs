@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Safir.BuildingBlocks.Domain.ValueObjects;
 using Safir.Modules.Commerce.Domain;
 using Safir.Modules.Commerce.Infrastructure;
+using Safir.Modules.Integrations.Notifications;
 
 namespace Safir.Modules.Integrations.Endpoints;
 
@@ -27,6 +28,11 @@ public static class IntegrationEndpoints
         decimal DeliveredQuantityTons,
         string? InvoiceNumber,
         decimal? InvoiceAmount);
+
+    public sealed record SendWhatsAppRequest(
+        string RecipientPhone,
+        string TemplateName,
+        string Message);
 
     public static IEndpointRouteBuilder MapIntegrationEndpoints(this IEndpointRouteBuilder app)
     {
@@ -111,6 +117,18 @@ public static class IntegrationEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { pickup, deliveryNote = bl, invoice });
         });
+
+        app.MapPost("/api/integrations/whatsapp/send", async (
+            SendWhatsAppRequest req,
+            IWhatsAppNotificationService whatsapp,
+            CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.RecipientPhone) || string.IsNullOrWhiteSpace(req.Message))
+                return Results.BadRequest(new { error = "Numéro de téléphone et message requis." });
+
+            var result = await whatsapp.SendAsync(req.RecipientPhone, req.TemplateName, req.Message, ct);
+            return Results.Ok(result);
+        }).RequireAuthorization().WithTags("Notifications WhatsApp (Lot 3)");
 
         return app;
     }

@@ -50,7 +50,10 @@ Sous la gouvernance centrale de **Safir (Tour de Contrôle DSI)**.
 
 ---
 
-## 4. Dispositif de Qualité & Tests Automatisés
-- Suite backend **xUnit + `WebApplicationFactory`** (tests unitaires domaine + tests d'intégration API bout en bout).
-- Suite frontend **Playwright E2E** couvrant tous les portails et règles RBAC.
-- Pipeline **CI GitHub Actions** exécuté automatiquement à chaque évolution.
+## 4. Dispositif de Qualité, Déploiement & Évolutions Lot 3
+- **Tests Automatisés** :
+  - Suite backend **xUnit + `WebApplicationFactory`** (tests unitaires domaine + tests d'intégration API bout en bout).
+  - Suite frontend **Playwright E2E** couvrant tous les portails et règles RBAC.
+  - Pipeline **CI GitHub Actions** exécuté automatiquement à chaque évolution.
+- **Notifications WhatsApp (Lot 3)** : service `WhatsAppNotificationService` connecté à Meta WhatsApp Cloud API (`POST /api/integrations/whatsapp/send`) avec repli sécurisé en mode simulation pour les environnements de démonstration.
+- **Déploiement Cloud** : conteneurisation Docker (`backend/Dockerfile`) et blueprint PostgreSQL + API (`render.yaml`) prêts pour la mise en production derrière le frontend Vercel.
