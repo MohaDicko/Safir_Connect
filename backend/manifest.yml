@@ -1,0 +1,13 @@
+applications:
+  - name: safir-connect-api
+    memory: 512M
+    instances: 1
+    buildpacks:
+      - dotnet_core_buildpack
+    path: ./publish
+    command: dotnet Safir.Api.dll
+    health-check-type: http
+    health-check-http-endpoint: /health
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
