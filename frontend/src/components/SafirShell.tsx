@@ -67,10 +67,10 @@ const ROLE_LABELS: Record<SafirRole, { fr: string; en: string; portalFr: string;
     badgeClass: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30",
   },
   DSI_ADMIN: {
-    fr: "Tour de Contrôle DSI",
-    en: "DSI Control Tower",
-    portalFr: "Tour de Contrôle · Super Admin",
-    portalEn: "Control Tower · Super Admin",
+    fr: "Safir Super Admin",
+    en: "Safir Super Admin",
+    portalFr: "Safir Super Admin",
+    portalEn: "Safir Super Admin",
     badgeClass: "bg-[#0A1F44] text-white border-[#1260EC]/40",
   },
 };
@@ -176,7 +176,7 @@ export function SafirShell({ children }: { children: React.ReactNode }) {
     },
     {
       href: "/admin",
-      label: lang === "FR" ? "Tour de Contrôle" : "Control Tower",
+      label: "Safir Super Admin",
       icon: ShieldCheck,
       visible: user.role === "DSI_ADMIN",
     },

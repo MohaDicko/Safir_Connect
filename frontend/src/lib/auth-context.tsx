@@ -70,7 +70,7 @@ export const DEMO_USERS: Record<SafirRole, UserSession> = {
     fullName: "Mohamed Dicko",
     role: "DSI_ADMIN",
     tenantId: "t-dsi-1",
-    tenantName: "Safir Consulting — Tour de Contrôle",
+    tenantName: "Safir Consulting — Safir Super Admin",
     countryCode: "ML",
     currencyCode: "XOF",
   },

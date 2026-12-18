@@ -73,8 +73,8 @@ export default function AdminControlTowerPage() {
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-300">
             {lang === "FR"
-              ? "Sélectionnez le profil « Tour de Contrôle DSI » dans le menu en bas à gauche pour gérer les comptes et habilitations."
-              : "Select the 'DSI Control Tower' role in the bottom-left menu to manage accounts and authorizations."}
+              ? "Sélectionnez le profil « Safir Super Admin » dans le menu en bas à gauche pour gérer les comptes et habilitations."
+              : "Select the 'Safir Super Admin' role in the bottom-left menu to manage accounts and authorizations."}
           </p>
         </div>
       </SafirShell>
@@ -141,7 +141,7 @@ export default function AdminControlTowerPage() {
               </span>
             </div>
             <h1 className="text-2xl font-extrabold mt-1">
-              {lang === "FR" ? "Tour de Contrôle DSI" : "DSI Control Tower"}
+              Safir Super Admin
             </h1>
           </div>
 

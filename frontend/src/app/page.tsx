@@ -114,7 +114,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white font-semibold text-sm hover:bg-white/25 transition"
               >
                 <ShieldCheck className="h-4 w-4 text-[#F7931E]" />
-                {lang === "FR" ? "Tour de Contrôle" : "Control Tower"}
+                Safir Super Admin
               </Link>
             )}
           </div>
@@ -202,7 +202,7 @@ export default function HomePage() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#1260EC]">
-                  Safir · {lang === "FR" ? "Tour de Contrôle Super Admin" : "Super Admin Control Tower"}
+                  Safir Super Admin
                 </div>
                 <h2 className="text-lg font-extrabold mt-0.5">
                   {lang === "FR" ? "Supervision Globale des Acteurs & Flux" : "Global Actors & Flow Supervision"}

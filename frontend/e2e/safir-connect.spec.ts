@@ -12,17 +12,17 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await page.getByRole("button", { name: "EN", exact: true }).click();
     await expect(page.getByText("Connexion à Safir Connect")).toBeVisible();
 
-    // Connexion rapide DSI -> redirige vers /admin
-    await page.getByRole("button", { name: /Tour de Contrôle DSI/i }).click();
+    // Connexion rapide Safir Super Admin -> redirige vers /admin
+    await page.getByRole("button", { name: /Safir Super Admin/i }).click();
     await expect(page).toHaveURL("/admin");
   });
 
   test("2. Gouvernance DSI (/admin) — Entreprises Partenaires, Mode Intégration & Multi-utilisateurs", async ({ page }) => {
     await page.goto("/login");
-    await page.getByRole("button", { name: /Tour de Contrôle DSI/i }).click();
+    await page.getByRole("button", { name: /Safir Super Admin/i }).click();
     await expect(page).toHaveURL("/admin");
 
-    await expect(page.getByRole("heading", { name: "Tour de Contrôle DSI" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Safir Super Admin" })).toBeVisible();
 
     // Créer une entreprise Usine
     await page.getByRole("button", { name: /Créer une entreprise/i }).first().click();

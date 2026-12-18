@@ -51,7 +51,7 @@ export const roleDisplayNames: Record<SafirRole, { FR: string; EN: string }> = {
   CARRIER_FLEET_MANAGER: { FR: "Armateur / Transporteur", EN: "Carrier / Fleet Manager" },
   OWNER_DRIVER: { FR: "Propriétaire-Chauffeur", EN: "Owner-Driver" },
   FLEET_DRIVER: { FR: "Chauffeur Flotte", EN: "Fleet Driver" },
-  DSI_ADMIN: { FR: "Tour de Contrôle DSI", EN: "DSI Control Tower" },
+  DSI_ADMIN: { FR: "Safir Super Admin", EN: "Safir Super Admin" },
 };
 
 export const translations = {
