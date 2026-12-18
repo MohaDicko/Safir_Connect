@@ -42,6 +42,7 @@ export default function CommercePage() {
     createPurchaseOrder,
     updatePurchaseOrder,
     createCommercePayment,
+    acknowledgeCommercePayment,
     createCommerceRebate,
     factoryEmitPickupOrder,
     factoryAdvancePickupStatus,
@@ -160,13 +161,28 @@ export default function CommercePage() {
           </div>
 
           {!isFactoryView && (
-            <button
-              onClick={() => setShowCreateForm((v) => !v)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1260EC] text-white text-sm font-semibold hover:bg-[#0e4ec2] transition shadow-sm"
-            >
-              <Plus className="h-4 w-4" />
-              {t.newPoBtn}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => {
+                  setActiveTab("pickups");
+                  setShowCreateForm(false);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm font-semibold hover:border-[#1260EC] transition shadow-sm"
+              >
+                <Package className="h-4 w-4 text-[#F7931E]" />
+                {t.tabPickups} ({pickupOrders.length})
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab("orders");
+                  setShowCreateForm((v) => !v);
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1260EC] text-white text-sm font-semibold hover:bg-[#0e4ec2] transition shadow-sm"
+              >
+                <Plus className="h-4 w-4" />
+                {t.newPoBtn}
+              </button>
+            </div>
           )}
         </div>
 
@@ -626,8 +642,9 @@ export default function CommercePage() {
                       className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
                     >
                       <option value="BANK_TRANSFER">{lang === "FR" ? "Virement bancaire" : "Bank Transfer"}</option>
+                      <option value="MOBILE_MONEY">Orange Money / Mobile Money</option>
                       <option value="CHEQUE">{lang === "FR" ? "Chèque" : "Cheque"}</option>
-                      <option value="MOBILE_MONEY">Mobile Money</option>
+                      <option value="CASH">{lang === "FR" ? "Cash / Espèces" : "Cash"}</option>
                     </select>
                   </div>
                   <div>
@@ -651,40 +668,56 @@ export default function CommercePage() {
               </form>
             )}
 
-            {(isFactoryView || user.role === "DSI_ADMIN") && (
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
-                <div className="font-bold text-sm mb-3">{t.balancePerDistTitle}</div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
-                  {(() => {
-                    const distName = "Bamako Négoce & Distribution";
-                    const billed = invoices.reduce((acc, i) => acc + i.amount, 0);
-                    const paid = commercePayments.reduce((acc, p) => acc + p.amount, 0);
-                    const rebated = commerceRebates.reduce((acc, r) => acc + r.amount, 0);
-                    const balance = Math.max(0, billed - paid - rebated);
-                    return (
-                      <>
-                        <div className="rounded-xl border border-[var(--border)] p-3.5">
-                          <div className="text-xs text-slate-400">{distName} · {t.totalBilled}</div>
-                          <div className="text-lg font-extrabold mt-1">{billed.toLocaleString("fr-FR")} XOF</div>
+            {/* Solde Actualisé Distributeur & Usine (Paiements reconnus - BE consommés) */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
+              <div className="font-bold text-sm mb-3">{t.balancePerDistTitle}</div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                {(() => {
+                  const distName = "Bamako Négoce & Distribution";
+                  const recognizedPaid = commercePayments
+                    .filter((p) => p.status === "CONFIRMED")
+                    .reduce((acc, p) => acc + p.amount, 0);
+                  const rebated = commerceRebates.reduce((acc, r) => acc + r.amount, 0);
+                  const consumedPickups = pickupOrders.reduce(
+                    (acc, be) => acc + be.quantityTons * 80000,
+                    0
+                  );
+                  const availableCredit = recognizedPaid + rebated - consumedPickups;
+                  return (
+                    <>
+                      <div className="rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="text-xs text-slate-400">{distName} · {t.recognizedByFactory}</div>
+                        <div className="text-lg font-extrabold text-emerald-600 mt-1">
+                          {recognizedPaid.toLocaleString("fr-FR")} XOF
                         </div>
-                        <div className="rounded-xl border border-[var(--border)] p-3.5">
-                          <div className="text-xs text-slate-400">{t.totalPaid}</div>
-                          <div className="text-lg font-extrabold text-emerald-600 mt-1">{paid.toLocaleString("fr-FR")} XOF</div>
+                      </div>
+                      <div className="rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="text-xs text-slate-400">{t.totalRebates}</div>
+                        <div className="text-lg font-extrabold text-[#1260EC] mt-1">
+                          +{rebated.toLocaleString("fr-FR")} XOF
                         </div>
-                        <div className="rounded-xl border border-[var(--border)] p-3.5">
-                          <div className="text-xs text-slate-400">{t.totalRebates}</div>
-                          <div className="text-lg font-extrabold text-[#1260EC] mt-1">{rebated.toLocaleString("fr-FR")} XOF</div>
+                      </div>
+                      <div className="rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="text-xs text-slate-400">{t.consumedPickupsLabel}</div>
+                        <div className="text-lg font-extrabold text-slate-700 dark:text-slate-200 mt-1">
+                          -{consumedPickups.toLocaleString("fr-FR")} XOF
                         </div>
-                        <div className="rounded-xl border border-[var(--border)] p-3.5">
-                          <div className="text-xs text-slate-400">{t.netBalance}</div>
-                          <div className="text-lg font-extrabold text-[#F7931E] mt-1">{balance.toLocaleString("fr-FR")} XOF</div>
+                      </div>
+                      <div className="rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="text-xs text-slate-400">{t.availableCreditLabel}</div>
+                        <div
+                          className={`text-lg font-extrabold mt-1 ${
+                            availableCredit >= 0 ? "text-emerald-600" : "text-[#F7931E]"
+                          }`}
+                        >
+                          {availableCredit.toLocaleString("fr-FR")} XOF
                         </div>
-                      </>
-                    );
-                  })()}
-                </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
-            )}
+            </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
@@ -720,9 +753,28 @@ export default function CommercePage() {
                           {pay.amount.toLocaleString("fr-FR")} {pay.currencyCode}
                         </td>
                         <td className="px-5 py-4">
-                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600">
-                            {pay.status}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                pay.status === "CONFIRMED"
+                                  ? "bg-emerald-500/10 text-emerald-600"
+                                  : "bg-amber-500/15 text-[#F7931E]"
+                              }`}
+                            >
+                              {pay.status === "CONFIRMED"
+                                ? t.recognizedByFactory
+                                : t.pendingFactoryRecognition}
+                            </span>
+                            {(isFactoryView || user.role === "DSI_ADMIN") && pay.status === "PENDING" && (
+                              <button
+                                type="button"
+                                onClick={() => acknowledgeCommercePayment(pay.id)}
+                                className="px-2.5 py-1 rounded-lg bg-[#1260EC] text-white text-[11px] font-semibold hover:bg-[#0e4ec2] transition"
+                              >
+                                {t.recognizePaymentBtn}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

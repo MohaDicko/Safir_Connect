@@ -270,6 +270,15 @@ public static class CommerceEndpoints
             return Results.Created($"/api/commerce/payments/{payment.Id}", payment);
         }).RequireAuthorization();
 
+        group.MapPost("/payments/{id:guid}/recognize", async (Guid id, CommerceDbContext db, CancellationToken ct) =>
+        {
+            var payment = await db.Payments.FindAsync([id], ct);
+            if (payment is null) return Results.NotFound();
+            payment.MarkRecognized();
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(payment);
+        }).RequireAuthorization();
+
         // --- Ristournes / Avoirs Fin de Mois (Phase 2) ---
         group.MapGet("/rebates", async (Guid? distributorId, Guid? factoryId, CommerceDbContext db, CancellationToken ct) =>
         {
@@ -305,41 +314,54 @@ public static class CommerceEndpoints
             var invoicesQuery = db.Invoices.AsQueryable();
             var paymentsQuery = db.Payments.AsQueryable();
             var rebatesQuery = db.Rebates.AsQueryable();
+            var pickupsQuery = db.PickupOrders.AsQueryable();
 
             if (distributorId.HasValue)
             {
                 invoicesQuery = invoicesQuery.Where(x => x.DistributorId == distributorId.Value);
                 paymentsQuery = paymentsQuery.Where(x => x.DistributorId == distributorId.Value);
                 rebatesQuery = rebatesQuery.Where(x => x.DistributorId == distributorId.Value);
+                pickupsQuery = pickupsQuery.Where(x => x.DistributorId == distributorId.Value);
             }
             if (factoryId.HasValue)
             {
                 invoicesQuery = invoicesQuery.Where(x => x.FactoryId == factoryId.Value);
                 paymentsQuery = paymentsQuery.Where(x => x.FactoryId == factoryId.Value);
                 rebatesQuery = rebatesQuery.Where(x => x.FactoryId == factoryId.Value);
+                pickupsQuery = pickupsQuery.Where(x => x.FactoryId == factoryId.Value);
             }
 
             var invoices = await invoicesQuery.ToListAsync(ct);
             var payments = await paymentsQuery.ToListAsync(ct);
             var rebates = await rebatesQuery.ToListAsync(ct);
+            var pickups = await pickupsQuery.ToListAsync(ct);
 
             var keys = invoices.Select(x => (x.FactoryId, x.DistributorId))
                 .Concat(payments.Select(x => (x.FactoryId, x.DistributorId)))
                 .Concat(rebates.Select(x => (x.FactoryId, x.DistributorId)))
+                .Concat(pickups.Select(x => (x.FactoryId, x.DistributorId)))
                 .Distinct();
 
             var balances = keys.Select(k =>
             {
                 var billed = invoices.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
                 var paid = payments.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
+                var recognizedPaid = payments
+                    .Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId && x.Status == "CONFIRMED")
+                    .Sum(x => x.Amount);
                 var rebated = rebates.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.Amount);
+                var consumedPickupTons = pickups.Where(x => x.FactoryId == k.FactoryId && x.DistributorId == k.DistributorId).Sum(x => x.QuantityTons);
+                var consumedPickupsAmount = consumedPickupTons * 80_000m;
                 return new
                 {
                     k.FactoryId,
                     k.DistributorId,
                     TotalBilled = billed,
                     TotalPaid = paid,
+                    RecognizedPayments = recognizedPaid,
                     TotalRebates = rebated,
+                    ConsumedPickupOrdersAmount = consumedPickupsAmount,
+                    AvailableCreditBalance = recognizedPaid + rebated - consumedPickupsAmount,
                     NetBalance = Math.Max(0m, billed - paid - rebated),
                     CurrencyCode = invoices.FirstOrDefault(x => x.FactoryId == k.FactoryId)?.CurrencyCode ?? Money.DefaultCurrency
                 };

@@ -207,6 +207,8 @@ public class EndToEndApiTests : IClassFixture<SafirWebApplicationFactory>
             purchaseOrderNumber = (string?)null
         });
         Assert.Equal(HttpStatusCode.Created, payRes.StatusCode);
+        var payId = (await payRes.Content.ReadFromJsonAsync<JsonElement>(JsonOpts)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/commerce/payments/{payId}/recognize", null)).StatusCode);
 
         // Ristourne Usine (500 000 XOF)
         var rebRes = await client.PostAsJsonAsync("/api/commerce/rebates", new
@@ -228,6 +230,7 @@ public class EndToEndApiTests : IClassFixture<SafirWebApplicationFactory>
         Assert.Single(balances);
         Assert.Equal(8_000_000m, balances[0].GetProperty("totalBilled").GetDecimal());
         Assert.Equal(5_000_000m, balances[0].GetProperty("totalPaid").GetDecimal());
+        Assert.Equal(5_000_000m, balances[0].GetProperty("recognizedPayments").GetDecimal());
         Assert.Equal(500_000m, balances[0].GetProperty("totalRebates").GetDecimal());
         Assert.Equal(2_500_000m, balances[0].GetProperty("netBalance").GetDecimal());
     }

@@ -50,15 +50,19 @@ test.describe("Safir Connect — Tests E2E Complets (Phase 1 & Phase 2)", () => 
     await page.getByRole("button", { name: /Envoyer la commande/i }).click();
     await expect(page.getByText("Ciment Spécial E2E")).toBeVisible();
 
-    // Créer un paiement (avance libre)
+    // Créer un paiement (avance libre) et vérifier le solde actualisé côté Distributeur
     await page.getByRole("button", { name: /Paiements & Avances/i }).click();
+    await expect(page.getByText("Solde disponible (Crédit)")).toBeVisible();
     await page.getByRole("button", { name: /Enregistrer le paiement/i }).click();
     await expect(page.getByText("Avance libre").first()).toBeVisible();
+    await expect(page.getByText("En attente usine").first()).toBeVisible();
 
-    // Basculer sur Usine pour vérifier Solde & émettre une Ristourne
+    // Basculer sur Usine pour reconnaître un paiement, vérifier Solde & émettre une Ristourne
     await page.locator("aside select").selectOption("FACTORY_ADMIN");
     await page.getByRole("button", { name: /Paiements & Avances/i }).click();
     await expect(page.getByText("Situation / Solde par Distributeur")).toBeVisible();
+    await page.getByRole("button", { name: "Reconnaître", exact: true }).first().click();
+    await expect(page.getByText("Reconnu par l'usine").first()).toBeVisible();
 
     await page.getByRole("button", { name: /Ristournes \/ Avoirs/i }).click();
     await page.getByRole("button", { name: /Émettre l'avoir/i }).click();

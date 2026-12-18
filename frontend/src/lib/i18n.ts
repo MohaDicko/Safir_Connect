@@ -199,6 +199,11 @@ export const translations = {
     tabCarrierPayments: "Paiements / Avances",
     tabFactoryReporting: "Tableau de Bord & Export",
     exportCsvBtn: "Exporter CSV (Commandes BC)",
+    recognizedByFactory: "Reconnu par l'usine",
+    pendingFactoryRecognition: "En attente usine",
+    recognizePaymentBtn: "Reconnaître",
+    consumedPickupsLabel: "BE consommés",
+    availableCreditLabel: "Solde disponible (Crédit)",
   },
   EN: {
     // Login
@@ -344,5 +349,10 @@ export const translations = {
     tabCarrierPayments: "Payments / Advances",
     tabFactoryReporting: "Dashboard & CSV Export",
     exportCsvBtn: "Export CSV (Purchase Orders)",
+    recognizedByFactory: "Recognized by factory",
+    pendingFactoryRecognition: "Pending factory",
+    recognizePaymentBtn: "Recognize",
+    consumedPickupsLabel: "Consumed Pickups (BE)",
+    availableCreditLabel: "Available Credit Balance",
   },
 } as const;

@@ -86,6 +86,7 @@ interface StoreContextValue {
     paymentMethod: CommercePayment["paymentMethod"];
     purchaseOrderNumber?: string;
   }) => void;
+  acknowledgeCommercePayment: (paymentId: string) => void;
   createCommerceRebate: (input: {
     factoryName: string;
     distributorName: string;
@@ -747,11 +748,22 @@ const INITIAL_PAYMENTS: CommercePayment[] = [
     paymentNumber: "PAY-20261212-028",
     factoryName: "Cimenterie du Sahel",
     distributorName: "Bamako Négoce & Distribution",
-    amount: 5000000,
+    amount: 10000000,
     currencyCode: "XOF",
-    paymentMethod: "CHEQUE",
+    paymentMethod: "BANK_TRANSFER",
     status: "CONFIRMED",
     paidAt: "2026-12-12T14:20:00Z",
+  },
+  {
+    id: "pay-3",
+    paymentNumber: "PAY-20261213-041",
+    factoryName: "Cimenterie du Sahel",
+    distributorName: "Bamako Négoce & Distribution",
+    amount: 2000000,
+    currencyCode: "XOF",
+    paymentMethod: "MOBILE_MONEY",
+    status: "PENDING",
+    paidAt: "2026-12-13T09:10:00Z",
   },
 ];
 
@@ -1128,11 +1140,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       amount: input.amount,
       currencyCode: input.currencyCode,
       paymentMethod: input.paymentMethod,
-      status: "CONFIRMED",
+      status: "PENDING",
       paidAt: new Date().toISOString(),
     };
     setCommercePayments((prev) => [newPayment, ...prev]);
     void callApiSafe("/api/commerce/payments", "POST", input);
+  };
+
+  const acknowledgeCommercePayment = (paymentId: string) => {
+    setCommercePayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, status: "CONFIRMED" } : p))
+    );
+    void callApiSafe(`/api/commerce/payments/${paymentId}/recognize`, "POST");
   };
 
   const createCommerceRebate: StoreContextValue["createCommerceRebate"] = (input) => {
@@ -1421,6 +1440,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         createPurchaseOrder,
         updatePurchaseOrder,
         createCommercePayment,
+        acknowledgeCommercePayment,
         createCommerceRebate,
         factoryEmitPickupOrder,
         factoryAdvancePickupStatus,

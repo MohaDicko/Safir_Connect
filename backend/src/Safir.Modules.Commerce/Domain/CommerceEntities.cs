@@ -302,6 +302,12 @@ public sealed class DistributorPayment : Entity
         PurchaseOrderId = purchaseOrderId;
         PurchaseOrderNumber = purchaseOrderNumber;
     }
+
+    public void MarkRecognized()
+    {
+        Status = "CONFIRMED";
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
 }
 
 /// <summary>

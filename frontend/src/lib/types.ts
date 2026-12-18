@@ -106,7 +106,7 @@ export interface CommercePayment {
   factoryName: string;
   amount: number;
   currencyCode: string;
-  paymentMethod: "BANK_TRANSFER" | "MOBILE_MONEY" | "CHEQUE";
+  paymentMethod: "BANK_TRANSFER" | "MOBILE_MONEY" | "CHEQUE" | "CASH";
   status: "CONFIRMED" | "PENDING";
   paidAt: string;
 }
