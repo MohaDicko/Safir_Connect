@@ -1,0 +1,57 @@
+================================================================================
+SAFIR CONNECT — DESCRIPTION FINANCIERE DE L'HEBERGEMENT (HORIZON 2 ANS)
+Architecture retenue : Vercel (Frontend & Domaine) + OVHcloud VPS 8 Go (Backend)
+Date : 21 decembre 2026
+================================================================================
+
+1. SYNTHESE DE L'ARCHITECTURE RETENUE
+-------------------------------------
+- Frontend Web & PWA (Next.js) : Heberge sur Vercel (CDN mondial rapide en Afrique et a l'international, SSL automatique).
+- Nom de domaine : safirconnect.com achete et gere sur Vercel (le sous-domaine api.safirconnect.com pointe vers le VPS OVH).
+- Backend (.NET 10), Base de donnees (PostgreSQL + PostGIS) & Cache (Redis) : Heberges sur un VPS OVHcloud 8 Go RAM (4 vCPU, SSD NVMe, Ubuntu 24.04, datacenter France Gravelines/Strasbourg).
+- Compatibilite ERP : Integration complete avec SAP S/4HANA et SAP Business One (B1) via API HTTPS/OData, Webhooks et IP fixe dediee.
+
+
+2. DETAIL DES COUTS SUR 2 ANS (24 MOIS)
+---------------------------------------
+
+A. Nom de domaine (safirconnect.com sur Vercel)
+   - Tarif annuel : ~12 $ a 15 $ / an
+   - Total sur 2 ans : ~24 $ a 30 $ (environ 22 EUR a 28 EUR)
+
+B. Hebergement Frontend Next.js (Vercel)
+   - Phase Pilote / Lancement (Plan Hobby, non commercial) : 0 $ / mois -> 0 $
+   - Production commerciale (Plan Pro) : 20 $ / mois -> 480 $ sur 24 mois (environ 440 EUR)
+
+C. Hebergement Backend + Base de donnees (OVHcloud VPS 8 Go RAM / 4 vCPU)
+   - Tarif mensuel fixe : ~11 EUR a 15 EUR / mois
+   - Total sur 2 ans (24 mois) : ~264 EUR a 360 EUR
+   - Certificats SSL (HTTPS via Caddy / Let's Encrypt) : 0 EUR (gratuit et automatique)
+
+
+3. RECAPITULATIF BUDGETAIRE GLOBAL SUR 2 ANS
+--------------------------------------------
+- Scenario 1 — Demarrage / Pilote (Vercel Hobby + Domaine .com + VPS OVH 8 Go) :
+  -> Cout total sur 2 ans : ~290 EUR a 390 EUR (~12 EUR a 16 EUR / mois tout compris)
+
+- Scenario 2 — Production Commerciale (Vercel Pro + Domaine .com + VPS OVH 8 Go) :
+  -> Cout total sur 2 ans : ~730 EUR a 830 EUR (~30 EUR a 35 EUR / mois tout compris)
+
+
+4. AVANTAGES FINANCIERS & TECHNIQUES CLES POUR SAFIR CONSULTING
+---------------------------------------------------------------
+1. Cout fixe et previsible : aucune mauvaise surprise de facturation a l'usage.
+2. Multi-projets sans surcout : le VPS OVH 8 Go permet d'heberger Safir Connect + 5 a 8 autres projets de Safir Consulting (APIs Spring Boot, Node.js, Python, .NET, bases de donnees) pour le meme prix mensuel fixe.
+3. Zero mise en veille (Cold Start) : l'API reste active 24h/24 avec un temps de reponse rapide.
+4. IP fixe dediee : facilite l'ouverture des pare-feux des usines pour les connexions SAP S/4HANA et SAP Business One.
+5. Souverainete & Protection (OAPI) : 100 % des serveurs et des donnees appartiennent a Safir Consulting (aucune dependance a l'infrastructure d'un client).
+6. Evolutivite Afrique & Monde : le VPS est upgradable en 1 clic vers 16 Go / 32 Go RAM sans reecrire le code lorsque le trafic panafricain augmentera.
+
+
+5. PROCHAINES ETAPES POUR LANCER LA PRODUCTION
+----------------------------------------------
+1. Commander le VPS OVHcloud 8 Go RAM (Ubuntu 24.04 LTS, France Gravelines/Strasbourg).
+2. Acheter safirconnect.com sur Vercel et faire pointer api.safirconnect.com vers l'IP du VPS.
+3. Executer le script deploy/ovh/setup-vps.sh present dans le depot GitHub.
+4. Renseigner NEXT_PUBLIC_API_URL=https://api.safirconnect.com dans Vercel.
+================================================================================
