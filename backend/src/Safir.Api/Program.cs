@@ -100,7 +100,7 @@ app.MapTransportEndpoints();
 app.MapIntegrationEndpoints();
 app.MapHub<TransportHub>("/hubs/transport");
 
-if (app.Environment.IsDevelopment())
+if (!app.Environment.IsEnvironment("Testing"))
 {
     try
     {

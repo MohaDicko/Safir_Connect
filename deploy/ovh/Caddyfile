@@ -1,0 +1,9 @@
+{$API_DOMAIN:api.safirconnect.com} {
+    encode gzip zstd
+    reverse_proxy safir-api:8080
+}
+
+# Exemple pour ajouter un futur projet (ex: Spring Boot sur le même VPS 8 Go) :
+# projet2.safirconsulting.net {
+#     reverse_proxy projet2-api:8081
+# }

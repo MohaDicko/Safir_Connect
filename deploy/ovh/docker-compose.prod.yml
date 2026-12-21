@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: safir-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: safir_connect
+      POSTGRES_USER: safir
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - safir_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safir -d safir_connect"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: safir-redis
+    restart: unless-stopped
+    volumes:
+      - safir_redisdata:/data
+
+  safir-api:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: safir-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=safir_connect;Username=safir;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: SafirConnect
+      Jwt__Audience: SafirConnectClients
+      Integrations__FactoryWebhookApiKey: ${FACTORY_WEBHOOK_API_KEY}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: safir-caddy
+    restart: unless-stopped
+    depends_on:
+      - safir-api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.safirconnect.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  safir_pgdata:
+  safir_redisdata:
+  caddy_data:
+  caddy_config:
