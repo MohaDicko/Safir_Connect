@@ -4,13 +4,14 @@ services:
     container_name: safir-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: safir_connect
+      POSTGRES_DB: safir_connect_prod
       POSTGRES_USER: safir
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - safir_pgdata:/var/lib/postgresql/data
+      - ./init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U safir -d safir_connect"]
+      test: ["CMD-SHELL", "pg_isready -U safir -d safir_connect_prod"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -22,11 +23,11 @@ services:
     volumes:
       - safir_redisdata:/data
 
-  safir-api:
+  safir-api-prod:
     build:
       context: ../../backend
       dockerfile: Dockerfile
-    container_name: safir-api
+    container_name: safir-api-prod
     restart: unless-stopped
     depends_on:
       postgres:
@@ -36,7 +37,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=safir_connect;Username=safir;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=safir_connect_prod;Username=safir;Password=${POSTGRES_PASSWORD}
       Jwt__Key: ${JWT_KEY}
       Jwt__Issuer: SafirConnect
       Jwt__Audience: SafirConnectClients
@@ -44,17 +45,41 @@ services:
       WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
       WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
 
+  safir-api-preprod:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: safir-api-preprod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=safir_connect_preprod;Username=safir;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY_PREPROD:-${JWT_KEY}}
+      Jwt__Issuer: SafirConnect
+      Jwt__Audience: SafirConnectClients
+      Integrations__FactoryWebhookApiKey: ${FACTORY_WEBHOOK_API_KEY_PREPROD:-${FACTORY_WEBHOOK_API_KEY}}
+      WhatsApp__AccessToken: ""
+      WhatsApp__PhoneNumberId: ""
+
   caddy:
     image: caddy:2-alpine
     container_name: safir-caddy
     restart: unless-stopped
     depends_on:
-      - safir-api
+      - safir-api-prod
+      - safir-api-preprod
     ports:
       - "80:80"
       - "443:443"
     environment:
       API_DOMAIN: ${API_DOMAIN:-api.safirconnect.com}
+      API_PREPROD_DOMAIN: ${API_PREPROD_DOMAIN:-api-preprod.safirconnect.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

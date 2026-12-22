@@ -2,9 +2,9 @@ name: Safir Connect — CI & Automated Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, preprod ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, preprod ]
 
 jobs:
   backend-tests:

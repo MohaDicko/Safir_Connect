@@ -1,6 +1,11 @@
 {$API_DOMAIN:api.safirconnect.com} {
     encode gzip zstd
-    reverse_proxy safir-api:8080
+    reverse_proxy safir-api-prod:8080
+}
+
+{$API_PREPROD_DOMAIN:api-preprod.safirconnect.com} {
+    encode gzip zstd
+    reverse_proxy safir-api-preprod:8080
 }
 
 # Exemple pour ajouter un futur projet (ex: Spring Boot sur le même VPS 8 Go) :
