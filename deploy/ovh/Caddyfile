@@ -1,14 +1,27 @@
+(security_headers) {
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+}
+
 {$API_DOMAIN:api.safirconnect.com} {
+    import security_headers
     encode gzip zstd
     reverse_proxy safir-api-prod:8080
 }
 
 {$API_PREPROD_DOMAIN:api-preprod.safirconnect.com} {
+    import security_headers
     encode gzip zstd
     reverse_proxy safir-api-preprod:8080
 }
 
 # Exemple pour ajouter un futur projet (ex: Spring Boot sur le même VPS 8 Go) :
 # projet2.safirconsulting.net {
+#     import security_headers
 #     reverse_proxy projet2-api:8081
 # }

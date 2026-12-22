@@ -57,4 +57,17 @@ Sous la gouvernance centrale de **Safir (Tour de Contrôle DSI)**.
   - Pipeline **CI GitHub Actions** exécuté automatiquement à chaque évolution.
 - **Notifications WhatsApp (Lot 3)** : service `WhatsAppNotificationService` connecté à Meta WhatsApp Cloud API (`POST /api/integrations/whatsapp/send`) avec repli sécurisé en mode simulation pour les environnements de démonstration.
 - **Application Mobile Chauffeur (Lot 3)** : application **React Native / Expo** (`mobile/`) dédiée aux profils `FLEET_DRIVER` et `OWNER_DRIVER` avec capture GPS temps réel (`expo-location`), preuve de livraison photo BL/POD (`expo-image-picker`), file de synchronisation hors-ligne (`AsyncStorage`) et respect strict du RBAC chauffeur.
-- **Déploiement Cloud** : architecture hybride découplée **Vercel** (Frontend Next.js + domaine `safirconnect.com`) et **SAP BTP Cloud Foundry** (API .NET 10 via `backend/manifest.yml` sur `api.safirconnect.com`), avec support Docker (`backend/Dockerfile`).
+- **Déploiement Cloud** : architecture hybride découplée **Vercel** (Frontend Next.js + domaine `safirconnect.com`) et **OVHcloud VPS 8 Go** (API .NET 10 + PostgreSQL + Redis + Caddy HTTPS), avec séparation complète **Préprod (`preprod`) / Production (`main`)**.
+
+---
+
+## 5. Normes Web, Sécurité & Haute Fiabilité
+- **Authentification & Contrôle d'Accès (RBAC)** : jetons **JWT** signés, hachage sécurisé des mots de passe, changement obligatoire du mot de passe à la 1re connexion, et cloisonnement strict des droits par rôle (`DISTRIBUTOR`, `FACTORY_ADMIN`, `SHIPPER`, `CARRIER_FLEET_MANAGER`, `OWNER_DRIVER`, `FLEET_DRIVER`, `DSI_ADMIN`).
+- **Protection Applicative (OWASP / Normes Web)** :
+  - Limitation de débit (**Rate Limiting** anti-brute-force sur l'API).
+  - En-têtes HTTP de sécurité sur le Frontend et le Backend (`Strict-Transport-Security` HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY/SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
+  - Politique **CORS** restreinte en Production aux domaines officiels (`safirconnect.com`, `preprod.safirconnect.com`).
+  - Chiffrement **HTTPS / TLS** automatique (Let's Encrypt via Caddy et Vercel Edge).
+- **Sécurité Infrastructure & Continuité** :
+  - Pare-feu **UFW** (ports `22, 80, 443` uniquement) + protection **fail2ban** contre les intrusions SSH.
+  - Bases de données PostgreSQL isolées (`safir_connect_preprod` et `safir_connect_prod`) avec **sauvegardes automatisées quotidiennes** (`pg_dump`).

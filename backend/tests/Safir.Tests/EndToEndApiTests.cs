@@ -58,11 +58,13 @@ public class EndToEndApiTests : IClassFixture<SafirWebApplicationFactory>
     }
 
     [Fact]
-    public async Task HealthEndpoint_ReturnsHealthy()
+    public async Task HealthEndpoint_ReturnsHealthy_WithSecurityHeaders()
     {
         using var client = _factory.CreateClient();
         var res = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", res.Headers.GetValues("X-Frame-Options").Single());
     }
 
     [Fact]

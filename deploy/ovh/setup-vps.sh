@@ -3,7 +3,8 @@ set -euo pipefail
 
 echo "=== 1. Mise à jour système & installation Docker ==="
 sudo apt-get update -y
-sudo apt-get install -y ca-certificates curl gnupg git ufw
+sudo apt-get install -y ca-certificates curl gnupg git ufw fail2ban
+sudo systemctl enable --now fail2ban
 
 if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sudo sh
